@@ -1,6 +1,6 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
+import 'package:share_plus/share_plus.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -10,14 +10,30 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  List<Map<String, dynamic>> historico = [];
-  // Variáveis de Estado da Tela
-  bool isLoading = true; // Carregamento
-  String errorMessage = ''; // Erro
+  static const _baseUrl = 'https://lavoisier-94c3e-default-rtdb.firebaseio.com';
 
-  // URL do Firebase Realtime Database (sem barra no final)
-  final String baseUrl =
-      'https://lavoisier-94c3e-default-rtdb.firebaseio.com';
+  final Dio _dio = Dio(
+    BaseOptions(validateStatus: (status) => status != null),
+  );
+
+  List<Map<String, dynamic>> _historico = [];
+  bool _carregando = true;
+  bool _excluindo = false;
+  bool _compartilhando = false;
+  String _erro = '';
+
+  Iterable<String> get _mensagensParaCompartilhar => _historico
+      .map((item) => item['mensagem'])
+      .whereType<String>()
+      .map((mensagem) => mensagem.trim())
+      .where((mensagem) => mensagem.isNotEmpty);
+
+  bool get _podeCompartilhar =>
+      !_carregando &&
+      !_excluindo &&
+      !_compartilhando &&
+      _erro.isEmpty &&
+      _mensagensParaCompartilhar.isNotEmpty;
 
   @override
   void initState() {
@@ -25,104 +41,142 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _carregarHistorico();
   }
 
-  // OPERAÇÃO 1: CONSULTA DE DADOS (GET)
+  @override
+  void dispose() {
+    _dio.close();
+    super.dispose();
+  }
+
   Future<void> _carregarHistorico() async {
     setState(() {
-      isLoading = true;
-      errorMessage = '';
+      _carregando = true;
+      _erro = '';
     });
 
     try {
-      final response = await http.get(Uri.parse('$baseUrl/historico.json'));
-
+      final response = await _dio.get<Object?>('$_baseUrl/historico.json');
       if (!mounted) return;
 
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body);
-        final List<Map<String, dynamic>> lista = [];
+      if (response.statusCode != 200) {
+        setState(() {
+          _erro = 'Erro ao buscar dados do servidor (${response.statusCode}).';
+        });
+        return;
+      }
 
-        // O Firebase devolve null (vazio) ou um mapa {id: {mensagem: ...}}
-        if (decoded != null) {
-          (decoded as Map<String, dynamic>).forEach((key, value) {
-            lista.add({'id': key, ...Map<String, dynamic>.from(value)});
+      final dados = response.data as Map<String, dynamic>?;
+      final lista = <Map<String, dynamic>>[];
+
+      if (dados != null) {
+        for (final registro in dados.entries) {
+          lista.add({
+            ...Map<String, dynamic>.from(registro.value as Map),
+            'id': registro.key,
           });
         }
-
-        setState(() {
-          historico = lista.reversed.toList(); // mais recentes primeiro
-          isLoading = false;
-        });
-      } else {
-        setState(() {
-          errorMessage =
-              'Erro ao buscar dados do servidor (Código: ${response.statusCode})';
-          isLoading = false;
-        });
       }
-    } catch (e) {
+
+      setState(() => _historico = lista.reversed.toList());
+    } catch (_) {
       if (!mounted) return;
       setState(() {
-        errorMessage = 'Falha na comunicação por rede. Verifique sua conexão.';
-        isLoading = false;
+        _erro = 'Falha ao carregar o histórico. Tente novamente.';
       });
+    } finally {
+      if (mounted) setState(() => _carregando = false);
     }
   }
 
-  // OPERAÇÃO 2: REMOÇÃO DE DADOS (DELETE)
-  Future<void> _eliminarItem(String id, int index) async {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
-    );
+  Future<void> _eliminarItem(String id) async {
+    if (_excluindo) return;
+    setState(() => _excluindo = true);
 
     try {
-      final response =
-          await http.delete(Uri.parse('$baseUrl/historico/$id.json'));
-
-      if (!mounted) return;
-      Navigator.pop(context); // Fecha o loading
-
-      if (response.statusCode == 200) {
-        setState(() {
-          historico.removeAt(index);
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Substituição eliminada da nuvem!'),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
-      } else {
-        throw Exception('Erro ao deletar');
-      }
-    } catch (e) {
-      if (!mounted) return;
-      // Fecha o loading apenas se ainda estiver aberto
-      if (Navigator.of(context).canPop()) {
-        Navigator.pop(context);
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Erro ao excluir item no servidor.'),
-          backgroundColor: Colors.red,
-        ),
+      final response = await _dio.delete<Object?>(
+        '$_baseUrl/historico/${Uri.encodeComponent(id)}.json',
       );
+      if (!mounted) return;
+
+      if (response.statusCode != 200) {
+        _mostrarAviso(
+          'Erro ao excluir item no servidor (${response.statusCode}).',
+        );
+        return;
+      }
+
+      setState(() => _historico.removeWhere((item) => item['id'] == id));
+      _mostrarAviso('Substituição eliminada da nuvem!');
+    } catch (_) {
+      _mostrarAviso('Erro ao excluir item no servidor.');
+    } finally {
+      if (mounted) setState(() => _excluindo = false);
     }
+  }
+
+  Future<void> _compartilharResumo(BuildContext origem) async {
+    if (!_podeCompartilhar) return;
+
+    final caixa = origem.findRenderObject();
+    final posicao = caixa is RenderBox && caixa.hasSize
+        ? caixa.localToGlobal(Offset.zero) & caixa.size
+        : null;
+
+    final resumo = [
+      'Lavoisier — Resumo das substituições',
+      '',
+      ..._mensagensParaCompartilhar.map((mensagem) => '• $mensagem'),
+    ].join('\n');
+
+    setState(() => _compartilhando = true);
+    try {
+      final resultado = await SharePlus.instance.share(
+        ShareParams(text: resumo, sharePositionOrigin: posicao),
+      );
+
+      if (resultado.status == ShareResultStatus.unavailable) {
+        _mostrarAviso(
+          'O dispositivo não informou o resultado do compartilhamento.',
+        );
+      }
+    } catch (_) {
+      _mostrarAviso(
+        'Não foi possível abrir o compartilhamento neste dispositivo.',
+      );
+    } finally {
+      if (mounted) setState(() => _compartilhando = false);
+    }
+  }
+
+  void _mostrarAviso(String mensagem) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(mensagem)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Histórico de Substituições',
-            style: TextStyle(color: Colors.black)),
+        title: const Text(
+          'Histórico de Substituições',
+          style: TextStyle(color: Colors.black),
+        ),
         backgroundColor: Colors.green,
         actions: [
+          Builder(
+            builder: (origem) => IconButton(
+              icon: const Icon(Icons.share),
+              tooltip: 'Compartilhar resumo',
+              onPressed: _podeCompartilhar
+                  ? () => _compartilharResumo(origem)
+                  : null,
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: _carregarHistorico,
             tooltip: 'Atualizar Histórico',
+            onPressed: _carregando || _excluindo ? null : _carregarHistorico,
           ),
         ],
       ),
@@ -131,11 +185,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _buildBody() {
-    // Carregamento
-    if (isLoading) {
+    if (_carregando) {
       return const Center(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             CircularProgressIndicator(color: Colors.green),
             SizedBox(height: 16),
@@ -145,21 +198,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
       );
     }
 
-    // Erro
-    if (errorMessage.isNotEmpty) {
+    if (_erro.isNotEmpty) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(24),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.error_outline, color: Colors.red, size: 60),
               const SizedBox(height: 16),
-              Text(
-                errorMessage,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16),
-              ),
+              Text(_erro, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: _carregarHistorico,
@@ -171,39 +219,49 @@ class _HistoryScreenState extends State<HistoryScreen> {
       );
     }
 
-    // Ausência de dados
-    if (historico.isEmpty) {
+    if (_historico.isEmpty) {
       return const Center(
         child: Text(
-          'Nenhuma substituição registada na nuvem.',
+          'Nenhuma substituição registrada na nuvem.',
           style: TextStyle(fontSize: 16, color: Colors.grey),
         ),
       );
     }
 
-    // Sucesso
-    return ListView.builder(
-      padding: const EdgeInsets.all(16.0),
-      itemCount: historico.length,
-      itemBuilder: (context, index) {
-        final item = historico[index];
-        return Card(
-          elevation: 2,
-          margin: const EdgeInsets.only(bottom: 12.0),
-          child: ListTile(
-            leading: const Icon(Icons.cloud_done, color: Colors.green),
-            title: Text(
-              item['mensagem'] ?? '',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
-            ),
-            trailing: IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.red),
-              onPressed: () => _eliminarItem(item['id'].toString(), index),
-              tooltip: 'Eliminar Registo do Servidor',
-            ),
+    return Column(
+      children: [
+        if (_excluindo) const LinearProgressIndicator(),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: _historico.length,
+            itemBuilder: (context, index) {
+              final item = _historico[index];
+              final id = item['id'] as String;
+
+              return Card(
+                elevation: 2,
+                margin: const EdgeInsets.only(bottom: 12),
+                child: ListTile(
+                  leading: const Icon(Icons.cloud_done, color: Colors.green),
+                  title: Text(
+                    item['mensagem']?.toString() ?? '',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                    tooltip: 'Excluir registro do servidor',
+                    onPressed: _excluindo ? null : () => _eliminarItem(id),
+                  ),
+                ),
+              );
+            },
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 }

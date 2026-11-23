@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'login_screen.dart';
+
 import '../app_data.dart';
+import '../economia_state.dart';
+import 'login_screen.dart';
 import 'substitution_screen.dart';
 
 class HomePatientScreen extends StatefulWidget {
@@ -13,48 +16,68 @@ class HomePatientScreen extends StatefulWidget {
 
 class _HomePatientScreenState extends State<HomePatientScreen> {
   final TextEditingController _buscaController = TextEditingController();
-  int _indiceAtual = 0;
 
-  void _onTabTapped(int index) async {
+  @override
+  void dispose() {
+    _buscaController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onTabTapped(int index) async {
     if (index == 1) {
       await Navigator.pushNamed(context, '/history');
-      setState(() {}); 
     } else if (index == 2) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('usuario_email');
-      if (mounted) {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginScreen()));
-      }
-    } else {
-      setState(() { _indiceAtual = index; });
-    }
-  }
 
-  void _buscarSubstituicao() {
-    String busca = _buscaController.text.trim();
-    if (busca.isEmpty) return;
+      if (!mounted) return;
 
-    // Procura na tabela o alimento digitado (ignorando maiúsculas/minúsculas)
-    var alimentoEncontrado = AppData.tabelaAlimentos.where((item) => 
-      item['nome'].toString().toLowerCase().contains(busca.toLowerCase())).toList();
-
-    if (alimentoEncontrado.isNotEmpty) {
-      // Abre a tela de substituição enviando o alimento encontrado
-      Navigator.push(context, MaterialPageRoute(
-        builder: (context) => SubstituicaoScreen(alimentoOriginal: alimentoEncontrado.first),
-      )).then((_) => setState(() {})); // Atualiza a economia na tela ao voltar
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Alimento não encontrado na base de dados.'), backgroundColor: Colors.red),
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
       );
     }
   }
 
+  void _buscarSubstituicao() {
+    final busca = _buscaController.text.trim().toLowerCase();
+    if (busca.isEmpty) return;
+
+    final alimentosEncontrados = AppData.tabelaAlimentos.where(
+      (item) => item['nome'].toString().toLowerCase().contains(busca),
+    );
+
+    if (alimentosEncontrados.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Alimento não encontrado na base de dados.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    final alimentoOriginal = alimentosEncontrados.first;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SubstituicaoScreen(
+          alimentoOriginal: alimentoOriginal,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final economiaDoDia = context.watch<EconomiaState>().economiaDoDia;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Lavoisier - Nutrição e Economia', style: TextStyle(color: Colors.black)),
+        title: const Text(
+          'Lavoisier - Nutrição e Economia',
+          style: TextStyle(color: Colors.black),
+        ),
         backgroundColor: Colors.green,
         elevation: 0,
         automaticallyImplyLeading: false,
@@ -62,28 +85,40 @@ class _HomePatientScreenState extends State<HomePatientScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
-          // Painel de Economia Total
           Card(
             color: Colors.green.shade100,
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(
                 children: [
-                  const Text('Economia Total Gerada Hoje', style: TextStyle(fontSize: 14, color: Colors.black54)),
+                  const Text(
+                    'Economia Total Gerada Hoje',
+                    style: TextStyle(fontSize: 14, color: Colors.black54),
+                  ),
                   const SizedBox(height: 4),
-                  Text('R\$ ${AppData.economiaDoDia.toStringAsFixed(2)}', 
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green)),
+                  Text(
+                    'R\$ ${economiaDoDia.toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.green,
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 32),
-          const Text('O que está na sua dieta hoje?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(
+            'O que está na sua dieta hoje?',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 8),
-          const Text('Digite o alimento caro prescrito pelo nutricionista para o aplicativo encontrar opções mais baratas com os mesmos nutrientes.'),
+          const Text(
+            'Digite um alimento da sua dieta para encontrar opções mais '
+            'baratas da mesma categoria.',
+          ),
           const SizedBox(height: 16),
-          
-          // Campo de busca interativo
           TextField(
             controller: _buscaController,
             decoration: InputDecoration(
@@ -99,9 +134,8 @@ class _HomePatientScreenState extends State<HomePatientScreen> {
           ),
         ],
       ),
-      // Navegação inferior ergonómica (longe da área de dor)
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _indiceAtual,
+        currentIndex: 0,
         onTap: _onTabTapped,
         selectedItemColor: Colors.green,
         items: const [

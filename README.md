@@ -90,3 +90,14 @@ Etapa 6: Integração com Serviço Externo (Firebase Realtime Database)
 Nesta etapa, o aplicativo Lavoisier Nutrição foi integrado ao Firebase Realtime Database via API REST utilizando o pacote `http` do Flutter. 
 * Operações implementadas: **GET** (consulta de histórico), **POST** (envio de novas substituições) e **DELETE** (remoção de registos).
 * Tratamento completo de estados de interface: **Carregamento**, **Sucesso**, **Erro** e **Ausência de dados**.
+
+## Etapa 7 — Estado compartilhado e recurso nativo
+
+- **Estado compartilhado:** `Provider` e `ChangeNotifier` atualizam o total
+  economizado no Início após a confirmação de uma substituição.
+- **Recurso nativo:** `share_plus` abre o menu de compartilhamento do Android
+  com o resumo das trocas registradas no Histórico.
+- **Integração com o Firebase:** Dio envia, consulta e exclui registros pela
+  API REST do Firebase Realtime Database.
+
+[Documentação e roteiro de teste da Etapa 7](docs/etapa-07.md)
