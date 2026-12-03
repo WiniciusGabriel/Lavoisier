@@ -1,6 +1,9 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+
+import '../economia_state.dart';
+import '../lavoisier/troca.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -10,121 +13,51 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  static const _baseUrl = 'https://lavoisier-94c3e-default-rtdb.firebaseio.com';
-
-  final Dio _dio = Dio(
-    BaseOptions(validateStatus: (status) => status != null),
-  );
-
-  List<Map<String, dynamic>> _historico = [];
-  bool _carregando = true;
-  bool _excluindo = false;
   bool _compartilhando = false;
-  String _erro = '';
 
-  Iterable<String> get _mensagensParaCompartilhar => _historico
-      .map((item) => item['mensagem'])
-      .whereType<String>()
-      .map((mensagem) => mensagem.trim())
-      .where((mensagem) => mensagem.isNotEmpty);
+  Future<void> _excluir(Troca troca) async {
+    final estado = context.read<EconomiaState>();
+    if (estado.gravando) return;
 
-  bool get _podeCompartilhar =>
-      !_carregando &&
-      !_excluindo &&
-      !_compartilhando &&
-      _erro.isEmpty &&
-      _mensagensParaCompartilhar.isNotEmpty;
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Excluir esta troca?'),
+        content: const Text(
+          'A troca deixa de aparecer no histórico e no total do dia em que foi registrada.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
 
-  @override
-  void initState() {
-    super.initState();
-    _carregarHistorico();
-  }
-
-  @override
-  void dispose() {
-    _dio.close();
-    super.dispose();
-  }
-
-  Future<void> _carregarHistorico() async {
-    setState(() {
-      _carregando = true;
-      _erro = '';
-    });
-
+    if (!mounted || confirmado != true) return;
     try {
-      final response = await _dio.get<Object?>('$_baseUrl/historico.json');
-      if (!mounted) return;
-
-      if (response.statusCode != 200) {
-        setState(() {
-          _erro = 'Erro ao buscar dados do servidor (${response.statusCode}).';
-        });
-        return;
-      }
-
-      final dados = response.data as Map<String, dynamic>?;
-      final lista = <Map<String, dynamic>>[];
-
-      if (dados != null) {
-        for (final registro in dados.entries) {
-          lista.add({
-            ...Map<String, dynamic>.from(registro.value as Map),
-            'id': registro.key,
-          });
-        }
-      }
-
-      setState(() => _historico = lista.reversed.toList());
+      await estado.excluir(troca);
     } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _erro = 'Falha ao carregar o histórico. Tente novamente.';
-      });
-    } finally {
-      if (mounted) setState(() => _carregando = false);
+      if (mounted) _avisar('Não foi possível excluir a troca.');
     }
   }
 
-  Future<void> _eliminarItem(String id) async {
-    if (_excluindo) return;
-    setState(() => _excluindo = true);
-
-    try {
-      final response = await _dio.delete<Object?>(
-        '$_baseUrl/historico/${Uri.encodeComponent(id)}.json',
-      );
-      if (!mounted) return;
-
-      if (response.statusCode != 200) {
-        _mostrarAviso(
-          'Erro ao excluir item no servidor (${response.statusCode}).',
-        );
-        return;
-      }
-
-      setState(() => _historico.removeWhere((item) => item['id'] == id));
-      _mostrarAviso('Substituição eliminada da nuvem!');
-    } catch (_) {
-      _mostrarAviso('Erro ao excluir item no servidor.');
-    } finally {
-      if (mounted) setState(() => _excluindo = false);
-    }
-  }
-
-  Future<void> _compartilharResumo(BuildContext origem) async {
-    if (!_podeCompartilhar) return;
+  Future<void> _compartilhar(BuildContext origem, List<Troca> trocas) async {
+    if (_compartilhando) return;
 
     final caixa = origem.findRenderObject();
     final posicao = caixa is RenderBox && caixa.hasSize
         ? caixa.localToGlobal(Offset.zero) & caixa.size
         : null;
-
     final resumo = [
       'Lavoisier — Resumo das substituições',
       '',
-      ..._mensagensParaCompartilhar.map((mensagem) => '• $mensagem'),
+      for (final troca in trocas) '• ${troca.resumo}',
     ].join('\n');
 
     setState(() => _compartilhando = true);
@@ -132,129 +65,103 @@ class _HistoryScreenState extends State<HistoryScreen> {
       final resultado = await SharePlus.instance.share(
         ShareParams(text: resumo, sharePositionOrigin: posicao),
       );
-
-      if (resultado.status == ShareResultStatus.unavailable) {
-        _mostrarAviso(
-          'O dispositivo não informou o resultado do compartilhamento.',
-        );
+      if (mounted && resultado.status == ShareResultStatus.unavailable) {
+        _avisar('O dispositivo não informou o resultado do compartilhamento.');
       }
     } catch (_) {
-      _mostrarAviso(
-        'Não foi possível abrir o compartilhamento neste dispositivo.',
-      );
+      if (mounted) _avisar('Não foi possível abrir o compartilhamento.');
     } finally {
       if (mounted) setState(() => _compartilhando = false);
     }
   }
 
-  void _mostrarAviso(String mensagem) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(mensagem)),
-    );
+  void _avisar(String texto) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+  }
+
+  String _formatarData(DateTime data) {
+    final dia = data.day.toString().padLeft(2, '0');
+    final mes = data.month.toString().padLeft(2, '0');
+    return '$dia/$mes/${data.year}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final estado = context.watch<EconomiaState>();
+    final podeCompartilhar =
+        !estado.carregando &&
+        estado.erro == null &&
+        !estado.gravando &&
+        !_compartilhando &&
+        estado.historico.isNotEmpty;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Histórico de Substituições',
-          style: TextStyle(color: Colors.black),
-        ),
-        backgroundColor: Colors.green,
+        title: const Text('Histórico de Substituições'),
         actions: [
           Builder(
             builder: (origem) => IconButton(
               icon: const Icon(Icons.share),
               tooltip: 'Compartilhar resumo',
-              onPressed: _podeCompartilhar
-                  ? () => _compartilharResumo(origem)
+              onPressed: podeCompartilhar
+                  ? () => _compartilhar(origem, estado.historico)
                   : null,
             ),
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
-            tooltip: 'Atualizar Histórico',
-            onPressed: _carregando || _excluindo ? null : _carregarHistorico,
+            tooltip: 'Atualizar histórico',
+            onPressed: estado.carregando || estado.gravando ? null : estado.carregar,
           ),
         ],
       ),
-      body: _buildBody(),
+      body: _conteudo(estado),
     );
   }
 
-  Widget _buildBody() {
-    if (_carregando) {
-      return const Center(
+  Widget _conteudo(EconomiaState estado) {
+    if (estado.carregando) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (estado.erro != null) {
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(color: Colors.green),
-            SizedBox(height: 16),
-            Text('Sincronizando com o servidor...'),
+            Text(estado.erro!),
+            TextButton(
+              onPressed: estado.carregar,
+              child: const Text('Tentar novamente'),
+            ),
           ],
         ),
       );
     }
-
-    if (_erro.isNotEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, color: Colors.red, size: 60),
-              const SizedBox(height: 16),
-              Text(_erro, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _carregarHistorico,
-                child: const Text('Tentar Novamente'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (_historico.isEmpty) {
-      return const Center(
-        child: Text(
-          'Nenhuma substituição registrada na nuvem.',
-          style: TextStyle(fontSize: 16, color: Colors.grey),
-        ),
-      );
+    if (estado.historico.isEmpty && !estado.gravando) {
+      return const Center(child: Text('Nenhuma substituição registrada.'));
     }
 
     return Column(
       children: [
-        if (_excluindo) const LinearProgressIndicator(),
+        if (estado.gravando) ...[
+          const LinearProgressIndicator(),
+          const Text('Aguardando sincronização…'),
+        ],
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: _historico.length,
-            itemBuilder: (context, index) {
-              final item = _historico[index];
-              final id = item['id'] as String;
-
+            padding: const EdgeInsets.all(12),
+            itemCount: estado.historico.length,
+            itemBuilder: (context, indice) {
+              final troca = estado.historico[indice];
               return Card(
-                elevation: 2,
-                margin: const EdgeInsets.only(bottom: 12),
                 child: ListTile(
-                  leading: const Icon(Icons.cloud_done, color: Colors.green),
-                  title: Text(
-                    item['mensagem']?.toString() ?? '',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
+                  leading: const Icon(Icons.cloud_done),
+                  title: Text(troca.resumo),
+                  subtitle: Text(_formatarData(troca.criadaEm.toLocal())),
                   trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.red),
-                    tooltip: 'Excluir registro do servidor',
-                    onPressed: _excluindo ? null : () => _eliminarItem(id),
+                    icon: const Icon(Icons.delete_outline),
+                    tooltip: 'Excluir troca',
+                    onPressed: estado.gravando ? null : () => _excluir(troca),
                   ),
                 ),
               );

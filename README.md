@@ -1,103 +1,122 @@
-1. Nome da aplicação
-Lavoisier
+# Lavoisier
 
-2. Problema
-Pacientes em acompanhamento nutricional recebem planos alimentares com alimentos específicos, mas no dia a dia frequentemente não têm acesso a esses alimentos (indisponibilidade, custo, restrição alimentar, preferência pessoal). Sem orientação técnica no momento da troca, o paciente costuma substituir de forma intuitiva — o que pode desequilibrar macros e calorias e comprometer o resultado do plano.
+Aplicativo Flutter para encontrar substituições alimentares mais econômicas
+a partir da porção prescrita e de critérios nutricionais.
 
-3. Objetivo geral
-Desenvolver um aplicativo mobile que permita ao paciente substituir um alimento prescrito por um equivalente nutricional, mantendo a proporção de macronutrientes e calorias definida pelo nutricionista.
+## Problema e objetivo
 
+Pacientes em acompanhamento nutricional nem sempre encontram os alimentos
+prescritos ou conseguem comprá-los pelo preço previsto. Trocar um alimento
+sem considerar a porção pode alterar as calorias e os macronutrientes do plano.
 
-# Lavoisier - Aplicativo de Substituição Nutricional
+O Lavoisier ajuda a comparar opções da mesma categoria. O paciente informa o
+alimento e a quantidade em gramas. O app calcula porções alternativas,
+filtra as opções pelas faixas nutricionais do protótipo e mostra quais
+trocas reduzem o custo estimado.
 
-## 1. Nome da Aplicação
-**Lavoisier**
+## Funcionalidades
 
-## 2. Descrição do Problema
-Pacientes em acompanhamento nutricional recebem planos alimentares com alimentos específicos, mas no dia a dia frequentemente não têm acesso a esses alimentos (indisponibilidade, custo, restrição alimentar, preferência pessoal). Sem orientação técnica no momento da troca, o paciente costuma substituir de forma intuitiva — o que pode desequilibrar macros e calorias e comprometer o resultado do plano.
+- **Cadastro e login** com e-mail e senha pelo Firebase Authentication.
+- **Busca de substituições** por alimento e quantidade prescrita, com
+  comparação de calorias, proteínas, carboidratos e gorduras.
+- **Comparação de custos** entre a porção original e a porção alternativa.
+- **Economia diária** recalculada a partir das trocas registradas no dia.
+- **Histórico por conta** com consulta, exclusão e compartilhamento das trocas.
 
-## 3. Objetivo Geral
-Desenvolver um aplicativo mobile que permita ao paciente substituir um alimento prescrito por um equivalente nutricional, mantendo a proporção de macronutrientes e calorias definida pelo nutricionista.
+O catálogo usa valores nutricionais de referência e preços estimados por
+100 g. As faixas de comparação do protótipo são de ±10% para calorias
+e ±15% para cada macronutriente.
 
-## 4. Status Atual (Etapa 2 - Implementação do Protótipo)
-O projeto conta com a estrutura modular em Flutter implementada e as seguintes telas funcionais integradas via rotas:
-* **Tela de Login / Cadastro:** Permite a autenticação e acesso inicial do paciente.
-* **Home do Paciente:** Exibe o plano alimentar diário, metas nutricionais e acesso rápido ao histórico.
-* **Detalhe da Refeição:** Mostra as informações detalhadas do alimento prescrito e a opção de acionar a troca.
-* **Tela de Substituição:** Lista os alimentos equivalentes sugeridos pelo sistema.
-* **Histórico de Substituições:** Exibe o registro das trocas alimentares já realizadas pelo usuário.
+## Como executar
 
-## 5. Estrutura do Projeto
+### Pré-requisitos
+
+- Flutter SDK compatível com o `pubspec.yaml`.
+- Google Chrome para executar a versão Web.
+- Projeto Firebase configurado com Authentication por e-mail e senha e
+  Realtime Database.
+
+Abra um terminal na raiz do repositório e execute:
+
+```sh
+flutter pub get
+flutter run -d chrome
+```
+
+Ao usar outro projeto Firebase, gere o `lib/firebase_options.dart` com
+`flutterfire configure` e publique as regras de `database.rules.json` no
+Realtime Database correspondente.
+
+### Roteiro rápido para demonstração
+
+1. Crie uma conta no app e busque **Patinho** com **150 g**.
+2. Compare a opção **Lombo Suíno** com a porção original e confirme a troca.
+3. Confira o cartão **Economia de hoje** e recarregue a página para verificar
+   se o valor foi mantido.
+4. Abra o **Histórico**, exclua a troca e confira a atualização do total.
+5. Para verificar a separação dos históricos, registre uma troca em uma
+   conta e confira que ela só aparece ao entrar com essa conta.
+
+## Segurança e qualidade — Etapa 8
+
+O Firebase Authentication gerencia a sessão. As regras do Realtime
+Database permitem que cada conta acesse somente o próprio histórico.
+O aplicativo valida o endpoint HTTPS do banco antes de iniciar a conexão.
+
+Na execução de referência, **11 testes passaram**, com **82,89% de
+cobertura de linhas do cliente Flutter**. Os testes incluem validação
+da URL do Firebase, cálculo nutricional, economia diária e fluxos de
+interface com banco simulado.
+
+Para reproduzir os resultados na raiz do projeto:
+
+```sh
+flutter analyze --no-fatal-infos
+flutter test --coverage
+dart tool/cobertura.dart
+```
+
+O último comando lê `coverage/lcov.info` e verifica a meta de **70%**.
+Consulte a [documentação da Etapa 8](docs/etapa-08.md) para ver os
+cenários, o escopo da cobertura e os resultados detalhados.
+
+## Tecnologias e estrutura
+
+| Tecnologia | Uso no projeto |
+| --- | --- |
+| Flutter e Dart | Interface e regras de substituição nutricional |
+| Firebase Authentication | Cadastro, login e sessão |
+| Firebase Realtime Database | Histórico individual de trocas |
+| Provider e ChangeNotifier | Sincronização do histórico e do total na interface |
+| `share_plus` | Compartilhamento do resumo do histórico |
+| `flutter_test` e `flutter_lints` | Testes automatizados e análise estática |
+
 ```text
-Lavoisier/
-├── docs/
-│   ├── arquitetura.md
-│   ├── etapa-02.md
-│   ├── evidencias.md
-│   └── proposta.md
-├── lib/
-│   ├── screens/
-│   │   ├── history_screen.dart
-│   │   ├── home_patient_screen.dart
-│   │   ├── login_screen.dart
-│   │   ├── meal_detail_screen.dart
-│   │   └── substitution_screen.dart
-│   └── main.dart
-└── README.md
+lib/
+├── main.dart              Inicialização e navegação
+├── app_data.dart          Catálogo de alimentos
+├── economia_state.dart    Estado do histórico e da economia diária
+├── lavoisier/             Configuração, cálculo nutricional e registros
+└── screens/               Telas do aplicativo
+test/                      Testes unitários e de widgets
+tool/cobertura.dart         Verificação da meta de cobertura
+docs/                      Proposta, arquitetura e documentação das etapas
+backend/                   API Node.js da demonstração da Etapa 5
+database.rules.json        Regras do Firebase Realtime Database
+```
 
-Etapa-03
+## Evolução do projeto
 
-# Lavoisier - Aplicativo de Substituição Nutricional
+| Etapa | Entrega |
+| --- | --- |
+| [02](docs/etapa-02.md) | Protótipo em Flutter |
+| [03](docs/etapa-03.md) | Estrutura de telas e navegação |
+| [04](docs/etapa-04.md) | Persistência local dos dados do protótipo |
+| [05](docs/etapa-05.md) | Integração com a API REST em Node.js |
+| [06](docs/etapa-06.md) | Integração com o Firebase Realtime Database |
+| [07](docs/etapa-07.md) | Estado compartilhado e compartilhamento do histórico |
+| [08](docs/etapa-08.md) | Segurança, testes automatizados e análise estática |
 
-## 1. Nome da Aplicação
-**Lavoisier**
-
-## 2. Problema
-Pacientes em acompanhamento nutricional recebem planos alimentares com alimentos específicos, mas no dia a dia frequentemente não têm acesso a esses alimentos (indisponibilidade, custo, restrição alimentar, preferência pessoal). Sem orientação técnica no momento da troca, o paciente costuma substituir de forma intuitiva — o que pode desequilibrar macros e calorias e comprometer o resultado do plano.
-
-## 3. Objetivo Geral
-Desenvolver um aplicativo mobile que permita ao paciente substituir um alimento prescrito por um equivalente nutricional, mantendo a proporção de macronutrientes e calorias definida pelo nutricionista.
-
-## 4. Estrutura de Telas e Navegação Implementada
-O aplicativo utiliza rotas nomeadas (`Navigator.pushNamed`) para garantir uma navegação fluida:
-* **Tela de Login / Cadastro (`/`):** Autenticação inicial do utilizador.
-* **Home do Paciente (`/home`):** Exibe a meta diária de calorias/proteínas e as refeições do dia.
-* **Detalhe da Refeição (`/detail`):** Mostra os ingredientes prescritos e respetivos valores nutricionais.
-* **Substituição de Alimentos (`/substitution`):** Lista opções equivalentes validadas para a troca do alimento.
-* **Histórico de Substituições (`/history`):** Registo de todas as trocas alimentares efetuadas pelo paciente.
-
-## 5. Tecnologias Utilizadas
-* **Flutter / Dart** (Framework de desenvolvimento multiplataforma)
-* **Material Design** (Componentes de interface e UX)
-
-## 6. Instruções para Execução
-1. Certifique-se de ter o Flutter instalado na sua máquina.
-2. Abra a pasta raiz do projeto no terminal ou editor (ex: VS Code / Android Studio).
-3. Inicie um emulador Android ou ligue um dispositivo físico.
-4. Execute o comando para iniciar a aplicação:
-   ```bash
-   flutter run
-
-## Etapa 04 - Persistência de Dados
-Nesta etapa, foi implementado o armazenamento local da aplicação Lavoisier utilizando o pacote `shared_preferences`. A aplicação realiza operações completas de CRUD (Criação, Recuperação, Atualização e Remoção) na memória do dispositivo, garantindo que o e-mail de acesso e o histórico de substituições nutricionais permanecem disponíveis mesmo após o encerramento total da aplicação.
-
-## Etapa 05 - Integração Funcional
-Nesta etapa, o projeto atingiu sua primeira versão 100% funcional. A interface em Flutter foi totalmente integrada com um backend em Node.js através de uma API REST. 
-Foram implementados fluxos completos de negócio (pesquisa de equivalência nutricional, registro de trocas, cálculo de economia e exclusão de histórico), com tratamento de erros, persistência local e feedback visual.
-Para instruções detalhadas de execução e decisões técnicas, consulte o arquivo `docs/etapa-05.md`.
-
-Etapa 6: Integração com Serviço Externo (Firebase Realtime Database)
-Nesta etapa, o aplicativo Lavoisier Nutrição foi integrado ao Firebase Realtime Database via API REST utilizando o pacote `http` do Flutter. 
-* Operações implementadas: **GET** (consulta de histórico), **POST** (envio de novas substituições) e **DELETE** (remoção de registos).
-* Tratamento completo de estados de interface: **Carregamento**, **Sucesso**, **Erro** e **Ausência de dados**.
-
-## Etapa 7 — Estado compartilhado e recurso nativo
-
-- **Estado compartilhado:** `Provider` e `ChangeNotifier` atualizam o total
-  economizado no Início após a confirmação de uma substituição.
-- **Recurso nativo:** `share_plus` abre o menu de compartilhamento do Android
-  com o resumo das trocas registradas no Histórico.
-- **Integração com o Firebase:** Dio envia, consulta e exclui registros pela
-  API REST do Firebase Realtime Database.
-
-[Documentação e roteiro de teste da Etapa 7](docs/etapa-07.md)
+[Proposta do projeto](docs/proposta.md) ·
+[Arquitetura](docs/arquitetura.md) ·
+[Evidências](docs/evidencias.md)

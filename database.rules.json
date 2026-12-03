@@ -1,0 +1,38 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "pacientes": {
+      "$uid": {
+        "historico": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$id": {
+            ".write": "auth != null && auth.uid === $uid && (!data.exists() || !newData.exists())",
+            ".validate": "newData.hasChildren(['original', 'alternativa', 'gramasOriginais', 'gramasAlternativa', 'economiaEmCentavos', 'criadaEm'])",
+            "original": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+            },
+            "alternativa": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+            },
+            "gramasOriginais": {
+              ".validate": "newData.isNumber() && newData.val() >= 0.1 && newData.val() <= 10000"
+            },
+            "gramasAlternativa": {
+              ".validate": "newData.isNumber() && newData.val() >= 0.1 && newData.val() <= 10000"
+            },
+            "economiaEmCentavos": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 10000000000 && newData.val() % 1 === 0"
+            },
+            "criadaEm": {
+              ".validate": "newData.isNumber() && newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

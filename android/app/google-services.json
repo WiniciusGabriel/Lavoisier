@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "671982017962",
+    "firebase_url": "https://lavoisier-94c3e-default-rtdb.firebaseio.com",
+    "project_id": "lavoisier-94c3e",
+    "storage_bucket": "lavoisier-94c3e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:671982017962:android:8ed065e2c4c46fb6119fd3",
+        "android_client_info": {
+          "package_name": "com.example.lavoisier"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuEenRP1g_llmAvJhQEwrIDoY4d0N_T1U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

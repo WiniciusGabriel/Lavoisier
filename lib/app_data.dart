@@ -1,97 +1,115 @@
 class AppData {
-  static List<String> historicoGlobal = [];
-
-  // Valores médios e preços estimados por 100 g.
-  static List<Map<String, dynamic>> tabelaAlimentos = [
-    // Proteínas
+  // Composição nutricional e preços estimados em reais, por 100 g.
+  // Fontes: TACO (4ª edição) e USDA FoodData Central (SR Legacy).
+  static const tabelaAlimentos = <Map<String, dynamic>>[
+    // TACO 317: salmão sem pele, grelhado.
     {
       'nome': 'Salmão',
       'categoria': 'proteina',
-      'calorias': 206,
-      'proteina': 22.0,
-      'carbo': 0.0,
+      'calorias': 243,
+      'proteina': 26.1,
+      'carbo': 0,
+      'gorduras': 14.5,
       'preco': 12.00,
     },
+    // USDA 175177: tilápia cozida em calor seco.
     {
       'nome': 'Tilápia',
       'categoria': 'proteina',
       'calorias': 128,
-      'proteina': 26.0,
-      'carbo': 0.0,
+      'proteina': 26.15,
+      'carbo': 0,
+      'gorduras': 2.65,
       'preco': 4.00,
     },
+    // TACO 377: patinho sem gordura, grelhado.
     {
       'nome': 'Patinho (Carne Magra)',
       'categoria': 'proteina',
       'calorias': 219,
-      'proteina': 35.0,
-      'carbo': 0.0,
+      'proteina': 35.9,
+      'carbo': 0,
+      'gorduras': 7.3,
       'preco': 4.50,
     },
+    // TACO 408: peito de frango sem pele, cozido.
     {
       'nome': 'Peito de Frango',
       'categoria': 'proteina',
-      'calorias': 165,
-      'proteina': 31.0,
-      'carbo': 0.0,
+      'calorias': 163,
+      'proteina': 31.5,
+      'carbo': 0,
+      'gorduras': 3.2,
       'preco': 2.00,
     },
+    // TACO 432: lombo suíno assado.
     {
       'nome': 'Lombo Suíno',
       'categoria': 'proteina',
-      'calorias': 147,
-      'proteina': 28.0,
-      'carbo': 0.0,
+      'calorias': 210,
+      'proteina': 35.7,
+      'carbo': 0,
+      'gorduras': 6.4,
       'preco': 2.50,
     },
+    // TACO 488: ovo inteiro cozido.
     {
       'nome': 'Ovo Cozido',
       'categoria': 'proteina',
-      'calorias': 155,
-      'proteina': 13.0,
-      'carbo': 1.0,
+      'calorias': 146,
+      'proteina': 13.3,
+      'carbo': 0.6,
+      'gorduras': 9.5,
       'preco': 1.50,
     },
-
-    // Carboidratos
+    // USDA 168917.
     {
       'nome': 'Quinoa Cozida',
       'categoria': 'carbo',
       'calorias': 120,
       'proteina': 4.4,
-      'carbo': 21.0,
+      'carbo': 21.3,
+      'gorduras': 1.92,
       'preco': 6.00,
     },
+    // TACO 1.
     {
       'nome': 'Arroz Integral Cozido',
       'categoria': 'carbo',
-      'calorias': 112,
+      'calorias': 124,
       'proteina': 2.6,
-      'carbo': 23.0,
+      'carbo': 25.8,
+      'gorduras': 1.0,
       'preco': 0.80,
     },
+    // USDA 168910.
     {
       'nome': 'Macarrão Integral Cozido',
       'categoria': 'carbo',
-      'calorias': 124,
-      'proteina': 5.3,
-      'carbo': 26.0,
+      'calorias': 149,
+      'proteina': 5.99,
+      'carbo': 30.07,
+      'gorduras': 1.71,
       'preco': 1.20,
     },
+    // TACO 129.
     {
       'nome': 'Mandioca Cozida',
       'categoria': 'carbo',
-      'calorias': 112,
-      'proteina': 1.3,
-      'carbo': 27.0,
+      'calorias': 125,
+      'proteina': 0.6,
+      'carbo': 30.1,
+      'gorduras': 0.3,
       'preco': 0.60,
     },
+    // TACO 88.
     {
       'nome': 'Batata Doce Cozida',
       'categoria': 'carbo',
-      'calorias': 86,
-      'proteina': 1.6,
-      'carbo': 20.0,
+      'calorias': 77,
+      'proteina': 0.6,
+      'carbo': 18.4,
+      'gorduras': 0.1,
       'preco': 0.50,
     },
   ];

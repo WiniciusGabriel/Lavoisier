@@ -1,10 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_data.dart';
 import '../economia_state.dart';
-import 'login_screen.dart';
+import '../lavoisier/nutricao.dart';
 import 'substitution_screen.dart';
 
 class HomePatientScreen extends StatefulWidget {
@@ -15,129 +15,206 @@ class HomePatientScreen extends StatefulWidget {
 }
 
 class _HomePatientScreenState extends State<HomePatientScreen> {
-  final TextEditingController _buscaController = TextEditingController();
+  final _formulario = GlobalKey<FormState>();
+  final _busca = TextEditingController();
+  final _quantidade = TextEditingController();
+  final _catalogo = AppData.tabelaAlimentos.map(Alimento.daTabela).toList();
+  bool _navegando = false;
+  bool _saindo = false;
 
   @override
   void dispose() {
-    _buscaController.dispose();
+    _busca.dispose();
+    _quantidade.dispose();
     super.dispose();
   }
 
-  Future<void> _onTabTapped(int index) async {
-    if (index == 1) {
-      await Navigator.pushNamed(context, '/history');
-    } else if (index == 2) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('usuario_email');
-
-      if (!mounted) return;
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
-      );
-    }
+  double? get _gramas {
+    final entrada = _quantidade.text.trim();
+    if (!RegExp(r'^\d+(?:[.,]\d)?$').hasMatch(entrada)) return null;
+    return double.tryParse(entrada.replaceFirst(',', '.'));
   }
 
-  void _buscarSubstituicao() {
-    final busca = _buscaController.text.trim().toLowerCase();
-    if (busca.isEmpty) return;
+  Future<void> _buscar() async {
+    if (_navegando || !_formulario.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
 
-    final alimentosEncontrados = AppData.tabelaAlimentos.where(
-      (item) => item['nome'].toString().toLowerCase().contains(busca),
-    );
+    final gramas = _gramas!;
+    final termo = _normalizar(_busca.text);
+    final encontrados = _catalogo
+        .where((alimento) => _normalizar(alimento.nome).contains(termo))
+        .toList();
 
-    if (alimentosEncontrados.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Alimento não encontrado na base de dados.'),
-          backgroundColor: Colors.red,
-        ),
-      );
+    if (encontrados.isEmpty) {
+      _avisar('Alimento não encontrado no catálogo.');
       return;
     }
 
-    final alimentoOriginal = alimentosEncontrados.first;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => SubstituicaoScreen(
-          alimentoOriginal: alimentoOriginal,
+    _navegando = true;
+    try {
+      final alimento = encontrados.length == 1
+          ? encontrados.single
+          : await showModalBottomSheet<Alimento>(
+              context: context,
+              builder: (context) => SafeArea(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    const ListTile(title: Text('Qual alimento foi prescrito?')),
+                    for (final item in encontrados)
+                      ListTile(
+                        title: Text(item.nome),
+                        onTap: () => Navigator.pop(context, item),
+                      ),
+                  ],
+                ),
+              ),
+            );
+
+      if (!mounted || alimento == null) return;
+      if (!alimento.temDadosCompletos) {
+        _avisar('Faltam dados nutricionais ou de preço para este alimento.');
+        return;
+      }
+
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SubstituicaoScreen(
+            alimentoOriginal: alimento,
+            gramasOriginais: gramas,
+            catalogo: _catalogo,
+          ),
         ),
-      ),
-    );
+      );
+    } finally {
+      _navegando = false;
+    }
+  }
+
+  static String _normalizar(String texto) {
+    var resultado = texto.trim().toLowerCase();
+    const grupos = {
+      'a': 'áàâãä',
+      'e': 'éèêë',
+      'i': 'íìîï',
+      'o': 'óòôõö',
+      'u': 'úùûü',
+      'c': 'ç',
+    };
+    for (final grupo in grupos.entries) {
+      resultado = resultado.replaceAll(RegExp('[${grupo.value}]'), grupo.key);
+    }
+    return resultado;
+  }
+
+  Future<void> _sair() async {
+    if (_saindo) return;
+    setState(() => _saindo = true);
+    try {
+      await FirebaseAuth.instance.signOut();
+    } on FirebaseAuthException {
+      if (mounted) _avisar('Não foi possível sair da conta.');
+    } finally {
+      if (mounted) setState(() => _saindo = false);
+    }
+  }
+
+  void _avisar(String texto) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
   }
 
   @override
   Widget build(BuildContext context) {
-    final economiaDoDia = context.watch<EconomiaState>().economiaDoDia;
+    final estado = context.watch<EconomiaState>();
+    final economia = estado.carregando
+        ? 'Carregando…'
+        : estado.erro != null
+        ? 'Economia indisponível'
+        : reais(estado.economiaDeHoje);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Lavoisier - Nutrição e Economia',
-          style: TextStyle(color: Colors.black),
-        ),
-        backgroundColor: Colors.green,
-        elevation: 0,
+        title: const Text('Lavoisier - Nutrição e Economia'),
         automaticallyImplyLeading: false,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          Card(
-            color: Colors.green.shade100,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                children: [
-                  const Text(
-                    'Economia Total Gerada Hoje',
-                    style: TextStyle(fontSize: 14, color: Colors.black54),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'R\$ ${economiaDoDia.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
+      body: Form(
+        key: _formulario,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(
+              color: Colors.green.shade50,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    const Text('Economia de hoje'),
+                    Text(
+                      economia,
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                  ),
-                ],
+                    if (estado.erro != null)
+                      TextButton(
+                        onPressed: estado.carregar,
+                        child: const Text('Tentar novamente'),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 32),
-          const Text(
-            'O que está na sua dieta hoje?',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Digite um alimento da sua dieta para encontrar opções mais '
-            'baratas da mesma categoria.',
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _buscaController,
-            decoration: InputDecoration(
-              labelText: 'Ex: Salmão, Patinho, Quinoa...',
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.send, color: Colors.green),
-                onPressed: _buscarSubstituicao,
-              ),
+            const SizedBox(height: 28),
+            Text(
+              'O que está na sua dieta hoje?',
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-            onSubmitted: (_) => _buscarSubstituicao(),
-          ),
-        ],
+            const SizedBox(height: 8),
+            const Text(
+              'Informe o alimento e a quantidade prescrita para comparar as porções.',
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _busca,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Alimento prescrito',
+                hintText: 'Ex.: Patinho',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.search),
+              ),
+              validator: (valor) =>
+                  (valor ?? '').trim().isEmpty ? 'Digite um alimento.' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _quantidade,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.search,
+              decoration: const InputDecoration(
+                labelText: 'Quantidade prescrita',
+                suffixText: 'g',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.scale),
+              ),
+              validator: (_) => quantidadeValida(_gramas)
+                  ? null
+                  : 'Informe de 0,1 a 10.000 g, com até uma casa decimal.',
+              onFieldSubmitted: (_) => _buscar(),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _buscar,
+              child: const Text('Buscar substituições'),
+            ),
+          ],
+        ),
       ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: 0,
-        onTap: _onTabTapped,
-        selectedItemColor: Colors.green,
+        onTap: (indice) async {
+          if (indice == 1) await Navigator.pushNamed(context, '/history');
+          if (indice == 2) await _sair();
+        },
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Início'),
           BottomNavigationBarItem(icon: Icon(Icons.history), label: 'Histórico'),
