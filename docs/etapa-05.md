@@ -1,5 +1,11 @@
 # Etapa 5 — Cliente Flutter com Dio e servidor Express
 
+## Servidor no fluxo principal
+
+Na versão atual, **Onde comprar?** usa o Express conectado pelo USB mesmo durante uma sessão Firebase. O servidor consulta preços, filtra produtos e alimenta o [painel](../backend/painel.html). Siga o [roteiro com o notebook](apresentacao.md) para executar esse fluxo. O [contrato de ofertas](etapa-06.md) é independente do histórico.
+
+## Histórico REST opcional
+
 Em [HistoricoExpress](../lib/lavoisier/historico.dart), o cliente Dio usa `requestUri` para os quatro métodos da API. O cliente limita a conexão e o recebimento a dez segundos cada e verifica o status antes de interpretar a lista JSON. Os [testes do cliente](../test/historico_test.dart) usam interceptadores do Dio para simular respostas. O [teste de integração](../tool/express_test.dart) usa o servidor real em uma porta temporária.
 
 ## Executar
@@ -53,4 +59,4 @@ Cada registro retornado inclui também `id` e `criadaEm`. Dados inválidos geram
 
 ## Testes
 
-Na raiz, use `node --test backend/server.test.js` para testar o Express e a reabertura do arquivo. Execute `flutter test tool/express_test.dart` para iniciar um servidor temporário com porta livre e exercitar o cliente Dart real. A [tag original](https://github.com/WiniciusGabriel/Lavoisier/tree/etapa-05) preserva o protótipo anterior.
+Na raiz, use `node --test backend/server.test.js backend/ofertas.test.js` para testar persistência, filtros e cache. Execute `flutter test tool/express_test.dart` para exercitar o cliente Dio contra um Express temporário, com o PreçoMelhor simulado. A [tag original](https://github.com/WiniciusGabriel/Lavoisier/tree/etapa-05) preserva o protótipo anterior.

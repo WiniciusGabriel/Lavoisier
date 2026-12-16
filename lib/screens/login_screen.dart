@@ -1,4 +1,5 @@
 import '../widgets/interface.dart';
+import '../lavoisier/email_local.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -33,13 +34,40 @@ class _FormularioAcessoState extends State<FormularioAcesso> {
   final _form = GlobalKey<FormState>();
   final _nome = TextEditingController();
   final _email = TextEditingController();
+  final _focoEmail = FocusNode();
+  final _focoSenha = FocusNode();
+  String? _sugestao;
   final _senha = TextEditingController();
   bool _oculta = true;
   bool _enviando = false;
 
   @override
+  void initState() {
+    super.initState();
+    if (!widget.cadastro) {
+      EmailLocal.ler().then((email) {
+        if (mounted && email != null) setState(() => _sugestao = email);
+      });
+    }
+  }
+
+  Future<void> _esquecer() async {
+    final removeu = await EmailLocal.atualizar(null);
+    if (!mounted) return;
+    if (removeu) {
+      setState(() => _sugestao = null);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível remover a sugestão.')),
+      );
+    }
+  }
+
+  @override
   void dispose() {
     _nome.dispose();
+    _focoEmail.dispose();
+    _focoSenha.dispose();
     _email.dispose();
     _senha.dispose();
     super.dispose();
@@ -126,6 +154,8 @@ class _FormularioAcessoState extends State<FormularioAcesso> {
                   ],
                   TextFormField(
                     controller: _email,
+                    focusNode: _focoEmail,
+                    textInputAction: TextInputAction.next,
                     enabled: !_enviando,
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
@@ -139,9 +169,75 @@ class _FormularioAcessoState extends State<FormularioAcesso> {
                         ? null
                         : 'Digite um e-mail válido.',
                   ),
+                  if (!cadastro && !_enviando && _sugestao != null)
+                    ListenableBuilder(
+                      listenable: Listenable.merge([_email, _focoEmail]),
+                      builder: (context, _) {
+                        final email = _sugestao!;
+                        final busca = _email.text.trim().toLowerCase();
+                        if (!_focoEmail.hasFocus ||
+                            !email.toLowerCase().startsWith(busca)) {
+                          return const SizedBox.shrink();
+                        }
+                        return TextFieldTapRegion(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Material(
+                              color: const Color(0xff242424),
+                              borderRadius: BorderRadius.circular(12),
+                              clipBehavior: Clip.antiAlias,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: InkWell(
+                                      onTap: () {
+                                        _email.value = TextEditingValue(
+                                          text: email,
+                                          selection: TextSelection.collapsed(
+                                            offset: email.length,
+                                          ),
+                                        );
+                                        _focoSenha.requestFocus();
+                                      },
+                                      child: Container(
+                                        constraints: const BoxConstraints(
+                                          minHeight: 48,
+                                        ),
+                                        alignment: Alignment.centerLeft,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 10,
+                                        ),
+                                        child: Text(
+                                          email,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip:
+                                        'Esquecer e-mail neste dispositivo',
+                                    onPressed: _esquecer,
+                                    icon: const Icon(
+                                      Icons.close,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _senha,
+                    focusNode: _focoSenha,
                     enabled: !_enviando,
                     obscureText: _oculta,
                     autofillHints: [

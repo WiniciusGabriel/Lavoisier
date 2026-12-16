@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lavoisier · Consultas</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f3f6ef;color:#123f36;font:17px system-ui;margin:0}
+main{max-width:1040px;margin:auto;padding:4vh 4vw}
+header,.linha{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header{font-size:23px;font-weight:750;margin-bottom:28px}
+small{font:600 14px system-ui}
+#online{color:#186346}
+section{background:#104c40;color:white;border-radius:24px;padding:28px 32px}
+h1{font-size:clamp(26px,4vw,48px);margin:10px 0;color:#d9f79b;line-height:1.15}
+p{margin:8px 0}
+code{font-size:16px}
+article{border-bottom:1px solid #ccd9d1;padding:14px 4px}
+b{font-variant-numeric:tabular-nums}
+h2{font-size:19px;margin:25px 0 0}
+#lista b{font-size:21px}
+#lista article{background:white;border:0;border-radius:14px;padding:16px;margin-top:9px}
+#lista span{max-width:75%}
+</style>
+<main>
+<header>Lavoisier <small id="online">Conectando…</small></header>
+<section aria-live="polite"><code>GET /api/ofertas</code><h1 id="titulo">Aguardando consulta</h1><p id="info">No celular, selecione uma alternativa e toque em “Onde comprar?”.</p><small id="tempo"></small></section>
+<div id="lista"></div>
+<h2>Últimas requisições ao Express</h2><div id="historico"></div>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const lojas={20989:'Rede Store Campinas',19663:'Fama Redestore',819:'Hiper Moreira'};
+const moeda=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+function linha(id,nome,valor){
+ const item=document.createElement('article');
+ item.className='linha';
+ for(const [tag,texto] of [['span',nome],['b',valor]]){
+ const parte=document.createElement(tag);
+ parte.textContent=texto;item.append(parte);
+ }
+ el(id).append(item);
+}
+let ultimo;
+async function atualizar(){
+ try{
+ const resposta=await fetch('/api/painel',{cache:'no-store'});
+ if(!resposta.ok)throw Error();
+ const dados=await resposta.json();
+ el('online').textContent='●  Express online  ·  localhost:3000';
+ if(ultimo===JSON.stringify(dados))return;
+ if(!dados.length){if(ultimo)location.reload();return;}
+ ultimo=JSON.stringify(dados);
+ const a=dados[0];
+ el('titulo').textContent=a.termo==='frango'?'Peito de frango':a.termo;
+ el('info').textContent=!a.status?'Consultando…':a.status!==200?'Consulta indisponível':a.origem+'   ·   '+a.ofertas.length+' produtos';
+ el('tempo').textContent=a.chamadas+' chamadas externas'+(a.status?'   ·   HTTP '+a.status+'   ·   '+a.ms+' ms   ·   '+a.falhas+' falhas':'');
+ el('lista').replaceChildren();el('historico').replaceChildren();
+ for(const o of a.ofertas||[])linha('lista',o.nome+' · '+lojas[o.loja]+' · '+(o.data||'sem data'),moeda.format(o.centavos/100));
+ for(const r of dados)linha('historico',new Date(r.inicio).toLocaleTimeString('pt-BR')+'   ·   GET /api/ofertas?q='+r.termo,r.status?'HTTP '+r.status+' · '+r.ms+' ms':'Em andamento');
+ }catch{el('online').textContent='Servidor desconectado • aguardando reconexão';}
+ finally{setTimeout(atualizar,800);}
+}
+atualizar();
+</script></html>

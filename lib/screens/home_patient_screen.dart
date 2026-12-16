@@ -8,6 +8,7 @@ import '../app_data.dart';
 import '../economia_state.dart';
 import '../lavoisier/nutricao.dart';
 import 'substitution_screen.dart';
+import 'catalogo_screen.dart';
 
 class HomePatientScreen extends StatefulWidget {
   const HomePatientScreen({super.key, this.modo, this.sair});
@@ -41,9 +42,14 @@ class _HomePatientScreenState extends State<HomePatientScreen> {
 
     final gramas = _gramas!;
     final termo = _normalizar(_busca.text);
-    final encontrados = _catalogo
-        .where((alimento) => _normalizar(alimento.nome).contains(termo))
-        .toList();
+    final exato = _catalogo
+        .where((a) => _normalizar(a.nome) == termo)
+        .firstOrNull;
+    final encontrados = exato != null
+        ? [exato]
+        : _catalogo
+              .where((alimento) => _normalizar(alimento.nome).contains(termo))
+              .toList();
 
     if (encontrados.isEmpty) {
       _avisar('Alimento não encontrado no catálogo.');
@@ -94,7 +100,10 @@ class _HomePatientScreenState extends State<HomePatientScreen> {
   }
 
   static String _normalizar(String texto) {
-    var resultado = texto.trim().toLowerCase();
+    var resultado = texto.trim().toLowerCase().replaceAll(
+      RegExp(r'[-\s]+'),
+      ' ',
+    );
     const grupos = {
       'a': 'áàâãä',
       'e': 'éèêë',
@@ -106,7 +115,30 @@ class _HomePatientScreenState extends State<HomePatientScreen> {
     for (final grupo in grupos.entries) {
       resultado = resultado.replaceAll(RegExp('[${grupo.value}]'), grupo.key);
     }
-    return resultado;
+    return resultado.replaceAll('mussarela', 'mucarela');
+  }
+
+  Future<void> _abrirCatalogo() async {
+    FocusScope.of(context).unfocus();
+    final gramas = _gramas;
+    if (gramas == null && _quantidade.text.trim().isNotEmpty) {
+      _avisar(
+        'Corrija a quantidade ou deixe o campo vazio para consultar 100 g.',
+      );
+      return;
+    }
+    final escolhido = await Navigator.push<Alimento>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            CatalogoScreen(alimentos: _catalogo, gramas: gramas ?? 100),
+      ),
+    );
+    if (!mounted || escolhido == null) return;
+    setState(() {
+      _busca.text = escolhido.nome;
+      if (gramas == null) _quantidade.text = '100';
+    });
   }
 
   Future<void> _sair() async {
@@ -212,7 +244,14 @@ class _HomePatientScreenState extends State<HomePatientScreen> {
                       : 'Informe de 0,1 a 10.000 g, com até uma casa decimal.',
                   onFieldSubmitted: (_) => _buscar(),
                 ),
-                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _abrirCatalogo,
+                    icon: const Icon(Icons.menu_book_outlined),
+                    label: Text('Explorar catálogo (${_catalogo.length})'),
+                  ),
+                ),
                 if (selecionado != null && selecionado.preco != null)
                   Text(
                     'Preço de referência · ${reais(selecionado.custoEmCentavos(100))} por 100 g',

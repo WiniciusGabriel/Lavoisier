@@ -15,6 +15,19 @@ Os [componentes compartilhados](../lib/widgets/interface.dart) definem o tema, a
 
 ## Comunicação REST
 
+```mermaid
+flowchart LR
+  A[Flutter] -->|Sessão| B[Firebase Authentication]
+  A -->|Histórico por UID| C[Realtime Database]
+  A -->|Dio via USB| D[Express no notebook]
+  D -->|HTTPS| E[PreçoMelhor]
+  A -->|Modo pessoal via HTTPS| E
+  D --> F[Painel local]
+  A --> G[Preferências locais]
+```
+
+O [cliente de preços](../lib/lavoisier/ofertas.dart) consulta o status do Express antes de decidir onde buscar os produtos. O servidor prioriza seu cache por loja e termo. Sem o servidor, o Android de teste configurado pode usar a API diretamente. A [tela de mercados](../lib/screens/mercados_screen.dart) informa a origem dos preços. A confirmação da troca continua usando os custos estimados do catálogo. Veja o [roteiro completo](apresentacao.md).
+
 No modo de demonstração, o Dio envia as requisições GET, POST, PUT e DELETE ao Express. Após validar o status e interpretar o JSON, o cliente publica a lista atualizada para o mesmo estado usado pelas telas. O fluxo autenticado utiliza os SDKs do Firebase. Veja os [contratos da API REST](etapa-05.md) e as [operações por conta](etapa-06.md).
 
 ## Evolução do escopo

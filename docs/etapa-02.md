@@ -6,9 +6,10 @@ O paciente informa a porção prescrita e compara alternativas mais baratas que 
 
 | Tela | O que a pessoa pode fazer |
 | --- | --- |
-| Acesso | Informar e-mail e senha, revelar a senha ou abrir o cadastro |
+| Acesso | Digitar o e-mail ou selecionar o último endereço usado neste dispositivo, esquecer a sugestão, revelar a senha ou abrir o cadastro |
 | Cadastro | Preencher nome, e-mail e senha e confirmar a conta |
 | Início | Consultar a economia do dia, digitar um alimento ou tocar numa sugestão e informar gramas |
+| Catálogo | Escolher um dos oito grupos, filtrar alimentos com trocas mais baratas para a porção e selecionar o item da busca |
 | Substituições | Conferir a porção original, comparar custos e nutrientes, selecionar uma alternativa e registrar a troca |
 | Histórico | Consultar as trocas da conta, compartilhar um resumo, atualizar a lista ou excluir um registro |
 

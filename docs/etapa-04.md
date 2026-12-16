@@ -2,6 +2,10 @@
 
 Na tela de acesso escolha **Usar neste dispositivo** e confirme. Se houver uma conta aberta, saia primeiro. O modo sem conta mantém uma lista própria por instalação ou perfil do navegador. Não há cópia para o Firebase nem importação dos dados de contas.
 
+## Outras preferências do dispositivo
+
+O [último e-mail autenticado](../lib/lavoisier/email_local.dart) pode ser removido no login. As consultas de preços ficam em JSON por termo, sob `precos.goiania.v1.<termo>`, com data da consulta e dos produtos. Esses dados são compartilhados pelos usuários do aparelho. No modo pessoal, uma consulta completa pode ser reutilizada por 12 horas. Em caso de falha, uma resposta anterior pode reaparecer mesmo depois desse prazo, identificada como salva.
+
 ## Mecanismo e estrutura
 
 [HistoricoLocal](../lib/lavoisier/historico.dart) usa `shared_preferences` porque o protótipo guarda uma lista pequena, lida por inteiro. A chave `lavoisier.historico.local.v1` contém JSON com um ID por troca, nomes dos dois alimentos, porções em gramas, economia em centavos e instante da criação em milissegundos. O banco local não armazena senha, token ou identificação da conta. Quem usa o mesmo perfil do dispositivo pode consultar os registros. Limpar os dados do app ou site apaga essa lista.

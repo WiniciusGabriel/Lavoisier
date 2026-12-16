@@ -14,6 +14,8 @@ O total de hoje é calculado em centavos a partir dos registros do dia local. Ao
 
 ## Recurso nativo e permissões
 
+Em **Onde comprar?**, o Flutter Map usa mapas do OpenStreetMap e três marcadores fixos em Goiânia. O usuário pode selecionar um ponto ou consultar a lista de endereços. **Traçar rota no Google Maps** usa `url_launcher` para abrir o destino. O Lavoisier não solicita localização precisa. Se o mapa não carregar, a lista continua acessível.
+
 Em **Histórico**, o botão **Compartilhar resumo** chama `SharePlus.instance.share`. O menu do sistema permite escolher o aplicativo de destino ou cancelar. O usuário pode levar as trocas à consulta com o nutricionista. O resumo contém **todas as trocas carregadas**, com alimentos, pesos e economia de cada item. O compartilhamento de texto não exige acesso à câmera, aos contatos ou aos arquivos. A comunicação com o banco remoto usa a permissão de internet declarada no Android.
 
 ## Estados e falhas
@@ -36,7 +38,7 @@ Substitua `ID_DO_APARELHO` pelo identificador listado. Use uma conta de teste ou
 2. Abra o histórico, toque em **Compartilhar resumo** e confira o menu do sistema. Cancele sem enviar. O total deve permanecer igual.
 3. Toque no lápis, mude para **200 g** e confira **211,4 g** de Lombo Suíno e **R$ 3,71** de economia. Salve. A mesma troca passa a contribuir com R$ 3,71 no lugar dos R$ 2,78 anteriores.
 4. No mesmo dia, feche e reabra o app no mesmo modo e perfil. Confira a troca editada. Exclua apenas esse registro e confirme o retorno ao total inicial.
-5. Para verificar o estado sem alternativas, busque **Salmão com 100 g**. O catálogo atual não oferece troca que atenda a todos os critérios nessa porção.
+5. Para verificar o estado sem alternativas, busque **Ovo Cozido com 100 g**. O catálogo atual não oferece troca que atenda a todos os critérios nessa porção. Para comparar várias opções, use **Salmão com 100 g**.
 
 Os valores acima são verificados em [correcoes_test.dart](../test/correcoes_test.dart).
 

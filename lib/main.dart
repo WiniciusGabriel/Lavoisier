@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
@@ -8,7 +10,9 @@ import 'package:provider/provider.dart';
 import 'economia_state.dart';
 import 'firebase_options.dart';
 import 'lavoisier/configuracao_firebase.dart';
+import 'lavoisier/email_local.dart';
 import 'lavoisier/historico.dart';
+import 'lavoisier/ofertas.dart';
 import 'screens/cadastro_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/home_patient_screen.dart';
@@ -17,6 +21,7 @@ import 'widgets/interface.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kDebugMode) unawaited(prepararPrecos());
 
   try {
     final app = await Firebase.initializeApp(
@@ -54,7 +59,15 @@ class _LavoisierAppState extends State<LavoisierApp> {
   bool _avulso = false;
   static const _express = kDebugMode && bool.fromEnvironment('EXPRESS');
   late final _sessao =
-      widget.sessao ?? FirebaseAuth.instance.authStateChanges();
+      (widget.sessao ?? FirebaseAuth.instance.authStateChanges()).map((
+        usuario,
+      ) {
+        final email = usuario?.email;
+        if (email != null && email.trim().isNotEmpty) {
+          unawaited(EmailLocal.atualizar(email));
+        }
+        return usuario;
+      });
 
   @override
   Widget build(BuildContext context) {

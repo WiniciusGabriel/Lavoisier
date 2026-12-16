@@ -10,6 +10,9 @@ import 'package:lavoisier/main.dart';
 
 class _Paciente implements User {
   @override
+  String get email => 'paciente@example.com';
+
+  @override
   String get uid => 'paciente-teste';
 
   @override
@@ -94,6 +97,81 @@ class _Snapshot implements DataSnapshot {
 }
 
 void main() {
+  testWidgets('explora o catálogo por categoria e seleciona o alimento', (
+    tester,
+  ) async {
+    final banco = _Banco();
+    await tester.pumpWidget(
+      LavoisierApp(database: banco, sessao: Stream<User?>.value(_Paciente())),
+    );
+    await tester.pumpAndSettle();
+    banco.referencia.publicar();
+    await tester.pumpAndSettle();
+    Future<void> tocar(Finder alvo) async {
+      await tester.ensureVisible(alvo);
+      await tester.pumpAndSettle();
+      await tester.tap(alvo);
+      await tester.pumpAndSettle();
+    }
+
+    await tocar(find.textContaining('Explorar catálogo'));
+    await tocar(find.text('Frutas'));
+    await tocar(find.text('Só com trocas mais baratas'));
+    await tocar(find.text('Só com trocas mais baratas'));
+    await tocar(find.text('Abacaxi'));
+    final campos = tester.widgetList<EditableText>(find.byType(EditableText));
+    expect(campos.first.controller.text, 'Abacaxi');
+    expect(campos.last.controller.text, '100');
+    await tocar(find.text('Buscar substituições'));
+    expect(find.textContaining('Mamão Formosa'), findsWidgets);
+    await tester.pumpWidget(const SizedBox());
+    await banco.referencia.fechar();
+  });
+
+  testWidgets(
+    'sugere o e-mail da sessão somente ao focar e permite esquecê-lo',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final banco = _Banco();
+      final sessao = StreamController<User?>.broadcast();
+      addTearDown(banco.referencia.fechar);
+      addTearDown(sessao.close);
+      await tester.pumpWidget(
+        LavoisierApp(database: banco, sessao: sessao.stream),
+      );
+      sessao.add(_Paciente());
+      await tester.pumpAndSettle();
+      sessao.add(null);
+      await tester.pumpAndSettle();
+      final campo = find.byType(TextFormField).first;
+      final email = _Paciente().email;
+      expect(find.text(email), findsNothing);
+      await tester.tap(campo);
+      await tester.pumpAndSettle();
+      expect(find.text(email), findsOneWidget);
+      await tester.enterText(campo, 'outro');
+      await tester.pumpAndSettle();
+      expect(find.text(email), findsNothing);
+      await tester.enterText(campo, 'PAC');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(email));
+      await tester.pumpAndSettle();
+      final campos = tester.widgetList<EditableText>(find.byType(EditableText));
+      expect(campos.first.controller.text, email);
+      expect(campos.last.focusNode.hasFocus, isTrue);
+      expect(campos.last.controller.text, isEmpty);
+      await tester.tap(campo);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Esquecer e-mail neste dispositivo'));
+      await tester.pumpAndSettle();
+      await tester.enterText(campo, '');
+      await tester.pumpAndSettle();
+      expect(find.text(email), findsNothing);
+      expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   for (final tamanho in const [
     Size(390, 844),
     Size(740, 320),
@@ -313,6 +391,10 @@ void main() {
     await tester.tap(find.text('Buscar substituições'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Lombo Suíno'), findsOneWidget);
+    await tester.ensureVisible(find.textContaining('Lombo Suíno'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Lombo Suíno'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Trocar'));
     await tester.pumpAndSettle();
     expect(banco.referencia.registro?['original'], contains('Patinho'));

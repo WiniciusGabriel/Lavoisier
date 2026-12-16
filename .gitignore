@@ -49,6 +49,9 @@ app.*.map.json
 /backend/historico.local.json
 /backend/historico.local.json.tmp
 /backend/node_modules/
+/backend/.env
+/backend/.env.*
+!/backend/.env.example
 /android/.kotlin/
 /database-debug.log
 /firebase-debug.log

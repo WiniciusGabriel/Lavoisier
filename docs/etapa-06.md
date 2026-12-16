@@ -1,4 +1,28 @@
-# Etapa 6 — Integração com o Firebase
+# Etapa 6 — Integração com PreçoMelhor e Firebase
+
+## Consulta de preços
+
+| GET no Express | Resultado |
+| --- | --- |
+| `/api/status` | Identifica o serviço local como `lavoisier-express`. |
+| `/api/ofertas?q=frango` | Consulta até três produtos por loja. O parâmetro `atualizar=1` solicita renovação do cache. |
+| `/api/painel` | Retorna as dez requisições mais recentes em memória para a página `/painel`. |
+
+O [servidor](../backend/ofertas.js) usa HTTPS e o cabeçalho `X-API-Key` em `GET /api/v1/retailers/{id}/products` do [PreçoMelhor](https://www.precomelhor.com.br/desenvolvedores). Para frango, busca “peito de frango”. As lojas consultadas são Rede Store Campinas (20989), Fama Redestore (19663) e Hiper Moreira (819). O [modo pessoal](apresentacao.md) usa Dio diretamente no Android configurado.
+
+Exemplo ilustrativo de resposta do Express, com valores em centavos:
+
+```json
+{"falhas":0,"origem":"Express → PreçoMelhor","ofertas":[
+  {"loja":819,"nome":"Peito de frango 400g","centavos":2690,"porKg":6725,"data":"2026-12-03"}
+]}
+```
+
+O servidor converte `min_price` em centavos e preserva a data de `last_updated`. O campo `porKg` fica nulo quando a massa é incerta. O destaque de menor preço exige pelo menos dois valores por kg. A busca é limitada e pode trazer marcas e preparos diferentes.
+
+Durante a consulta a tela indica carregamento. HTTP 200 pode incluir resultados parciais ou uma lista vazia. A ausência de preço não comprova falta de estoque. Termos inválidos recebem 400 e falha em todas as lojas retorna 503. Se a consulta falhar, o app tenta recuperar uma resposta local e mantém a estimativa da porção.
+
+## Histórico autenticado
 
 O histórico por conta usa os SDKs Flutter de Firebase Authentication e Realtime Database. Os históricos [local](etapa-04.md) e [Express](etapa-05.md) são independentes. Para testar o Firebase, entre com uma conta.
 

@@ -3,6 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lavoisier/lavoisier/historico.dart';
+import 'package:lavoisier/lavoisier/ofertas.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dio/dio.dart';
 
 void main() {
   test(
@@ -13,6 +16,11 @@ void main() {
       final servidor = await Process.start('node', [
         '-e',
         """
+      process.env.PRECOMELHOR_API_KEY='simulada';
+      global.fetch=async url=>({ok:true,json:async()=>({
+        store:{id:Number(url.pathname.split('/')[4])},
+        items:[{product_name:'Peito de frango 1kg',min_price:22}]
+      })});
       const app=require('./backend/server').criarServidor(process.argv[1]);
       const server=app.listen(0,'127.0.0.1',()=>console.log(server.address().port));
     """,
@@ -32,6 +40,21 @@ void main() {
           .timeout(const Duration(seconds: 10));
       final fonte = HistoricoExpress(porta: int.parse(linha));
       addTearDown(fonte.fechar);
+      // Este teste de integração fica em tool/ porque precisa do Node.
+      // ignore: invalid_use_of_visible_for_testing_member
+      SharedPreferences.setMockInitialValues({});
+      final base = 'http://127.0.0.1:$linha';
+      final primeira = await consultarOfertas('frango', servidor: base);
+      expect(primeira.origem, 'Express → PreçoMelhor');
+      expect(primeira.ofertas.length, 3);
+      final segunda = await consultarOfertas('frango', servidor: base);
+      expect(segunda.origem, 'Express • cache do servidor');
+      await consultarOfertas('frango', servidor: base, atualizar: true);
+      final dio = Dio();
+      addTearDown(dio.close);
+      final eventos = (await dio.get<List>('$base/api/painel')).data!;
+      expect(eventos.map((e) => e['chamadas']), [3, 0, 3]);
+      expect(jsonEncode(eventos), isNot(contains('simulada')));
       expect(await fonte.observar().first, isEmpty);
       const dados = {
         'original': 'Patinho',

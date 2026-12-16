@@ -4,6 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 
+const arquivoEnv = path.join(__dirname, '.env');
+if (fs.existsSync(arquivoEnv)) process.loadEnvFile(arquivoEnv);
+
 const campos = ['original', 'alternativa', 'gramasOriginais', 'gramasAlternativa', 'economiaEmCentavos'];
 
 function porcao(n) {
@@ -34,6 +37,23 @@ function criarServidor(arquivo = path.join(__dirname, 'historico.local.json')) {
   });
   app.use(cors({ origin: origem }));
   app.use(express.json({ limit: '8kb' }));
+  const consultas = [];
+  let sequencia = 0;
+  app.get('/painel', (req,res) => res.sendFile(path.join(__dirname,'painel.html')));
+  app.get('/api/status', (req,res) => res.json({servico:'lavoisier-express'}));
+  app.get('/api/painel', (req,res) => res.json(consultas));
+  app.get('/api/ofertas', (req,res,next) => {
+    const termo = req.query.q;
+    if (typeof termo !== 'string' || !/^[a-z]{3,25}$/.test(termo)) return res.sendStatus(400);
+    const evento = {id:++sequencia, termo, inicio:Date.now(), chamadas:0};
+    consultas.unshift(evento);
+    consultas.splice(10);
+    res.locals.evento = evento;
+    res.on('finish', () => Object.assign(evento, {
+      status:res.statusCode, ms:Date.now()-evento.inicio
+    }));
+    next();
+  }, require('./ofertas').criarConsulta());
   let itens = fs.existsSync(arquivo) ? JSON.parse(fs.readFileSync(arquivo, 'utf8')) : [];
   const rota = '/api/historico';
 

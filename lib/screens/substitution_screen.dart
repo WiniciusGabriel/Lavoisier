@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../economia_state.dart';
 import '../lavoisier/nutricao.dart';
+import 'mercados_screen.dart';
 
 class SubstituicaoScreen extends StatefulWidget {
   SubstituicaoScreen({
@@ -171,10 +172,25 @@ class _SubstituicaoScreenState extends State<SubstituicaoScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Porção selecionada · ${peso(escolha.gramas)}',
+                      '${escolha.alimento.nome} · ${peso(escolha.gramas)}',
+                      textAlign: TextAlign.center,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    const SizedBox(height: 6),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.storefront_outlined),
+                      label: const Text('Onde comprar?'),
+                      onPressed: gravando
+                          ? null
+                          : () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => MercadosScreen(
+                                  alimento: escolha.alimento,
+                                  gramas: escolha.gramas,
+                                ),
+                              ),
+                            ),
+                    ),
                     Row(
                       children: [
                         IconButton(
