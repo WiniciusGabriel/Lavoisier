@@ -1,31 +1,27 @@
-# Relatório da Etapa 2 - Implementação do Protótipo
+# Etapa 2 — Interface do Lavoisier
 
-## 1. Identificação das Telas Implementadas
-* **Tela de Login / Cadastro:** Permite o acesso inicial do paciente.
-* **Home do Paciente:** Exibe o plano alimentar diário e metas nutricionais.
-* **Detalhe da Refeição:** Mostra as informações do alimento prescrito e opção de troca.
-* **Tela de Substituição:** Lista os alimentos equivalentes sugeridos pelo sistema.
-* **Histórico de Substituições:** Exibe o registro das trocas alimentares realizadas.
+O paciente informa a porção prescrita e compara alternativas mais baratas que respeitam as faixas de calorias e macronutrientes. O catálogo e os preços são de referência.
 
-## 2. Descrição dos Principais Componentes Utilizados
-* `Scaffold` e `AppBar` para a estrutura base visual.
-* `ListView` e `ListView.builder` para as listagens dinâmicas de refeições e substituições.
-* `ElevatedButton` para botões de ação e navegação.
-* `TextField` para os campos de entrada de dados no login.
+## Telas e entradas
 
-## 3. Identificação dos Componentes Reutilizáveis
-* Utilização padronizada de `Card` e `ListTile` para exibição de itens e cards de refeições em diferentes telas.
+| Tela | O que a pessoa pode fazer |
+| --- | --- |
+| Acesso | Informar e-mail e senha, revelar a senha ou abrir o cadastro |
+| Cadastro | Preencher nome, e-mail e senha e confirmar a conta |
+| Início | Consultar a economia do dia, digitar um alimento ou tocar numa sugestão e informar gramas |
+| Substituições | Conferir a porção original, comparar custos e nutrientes, selecionar uma alternativa e registrar a troca |
+| Histórico | Consultar as trocas da conta, compartilhar um resumo, atualizar a lista ou excluir um registro |
 
-## 4. Descrição dos Elementos de Entrada de Dados
-* Campos de texto (`TextField`) para inserção de e-mail e senha na tela de autenticação.
+## Componentes e adaptação
 
-## 5. Estratégias de Adaptação de Layout
-* Uso de componentes flexíveis como `ListView` e `Padding` para garantir que o conteúdo se ajuste corretamente a diferentes resoluções de telas de celulares.
+O [tema e os componentes compartilhados](../lib/widgets/interface.dart) concentram cores, formas, espaçamentos e padrões de interação. `Destaque` apresenta o objetivo da tela ou o total diário. `Painel` agrupa dados relacionados. `Titulo` marca cabeçalhos para a leitura assistida. `Acao` combina ícone, texto e progresso. A comparação usa o mesmo componente de porção para os dois alimentos.
 
-## 6. Instruções para Execução da Aplicação
-1. Certifique-se de ter o Flutter instalado.
-2. No terminal, execute `flutter pub get` para baixar as dependências.
-3. Conecte um dispositivo físico ou emulador e execute `flutter run`.
+`Pagina` usa a largura disponível e a escala de texto. A partir de 760 pixels lógicos, com texto de 16 px escalado até 22 px, o resumo e o conteúdo ficam lado a lado. Em telas menores ou com fonte maior, ficam empilhados. A largura máxima evita campos muito longos. Ações ficam na base da tela e entram na rolagem quando o espaço vertical é curto ou o texto está muito ampliado. As sugestões se distribuem em linhas com `Wrap`. O histórico usa uma lista de construção sob demanda.
 
-## 7. Principais Decisões de Interface
-* Interface limpa focada na usabilidade rápida do paciente para substituição de itens sem desequilibrar as calorias.
+## Execução e verificação
+
+Siga a [configuração do Firebase e do Flutter](../README.md#como-executar). Execute `flutter run -d chrome` e compare as larguras de 320 e 1024 px. Teste também a abertura do teclado e a ampliação da fonte. O [roteiro de navegação](etapa-03.md) descreve as ações esperadas.
+
+## Versão original
+
+A [tag etapa-02](https://github.com/WiniciusGabriel/Lavoisier/tree/etapa-02) preserva o protótipo com login, início, detalhe da refeição, substituição e histórico. Na versão atual, os detalhes da porção e as alternativas ficam juntos para facilitar a comparação. O cadastro tem tela própria.

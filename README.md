@@ -3,6 +3,8 @@
 Aplicativo Flutter para encontrar substituições alimentares mais econômicas
 a partir da porção prescrita e de critérios nutricionais.
 
+[Como executar](#como-executar) · [Demonstração](#roteiro-rápido-para-demonstração) · [Interface](docs/etapa-02.md) · [Acessibilidade](docs/etapa-03.md) · [Evidências](docs/evidencias.md)
+
 ## Problema e objetivo
 
 Pacientes em acompanhamento nutricional nem sempre encontram os alimentos
@@ -14,6 +16,14 @@ alimento e a quantidade em gramas. O app calcula porções alternativas,
 filtra as opções pelas faixas nutricionais do protótipo e mostra quais
 trocas reduzem o custo estimado.
 
+## Fluxo de substituição
+
+| Busca por porção | Comparação e seleção | Histórico de trocas |
+| --- | --- | --- |
+| ![Busca de Patinho](docs/ui-inicio.png) | ![Alternativa com economia de R$ 2,78](docs/ui-comparacao.png) | ![Troca registrada](docs/ui-historico.png) |
+
+Telas renderizadas com sessão e banco simulados. Veja as [evidências e instruções de teste](docs/evidencias.md).
+
 ## Funcionalidades
 
 - **Cadastro e login** com e-mail e senha pelo Firebase Authentication.
@@ -21,7 +31,7 @@ trocas reduzem o custo estimado.
   comparação de calorias, proteínas, carboidratos e gorduras.
 - **Comparação de custos** entre a porção original e a porção alternativa.
 - **Economia diária** recalculada a partir das trocas registradas no dia.
-- **Histórico por conta** com consulta, exclusão e compartilhamento das trocas.
+- **Histórico por conta** com consulta, edição de porções, exclusão e compartilhamento das trocas.
 
 O catálogo usa valores nutricionais de referência e preços estimados por
 100 g. As faixas de comparação do protótipo são de ±10% para calorias
@@ -47,10 +57,20 @@ Ao usar outro projeto Firebase, gere o `lib/firebase_options.dart` com
 `flutterfire configure` e publique as regras de `database.rules.json` no
 Realtime Database correspondente.
 
+### Como escolher o histórico
+
+| Modo | Como abrir | Armazenamento |
+| --- | --- | --- |
+| Conta | Entre com e-mail e senha | Firebase por UID. Para editar, publique a versão atual de [database.rules.json](database.rules.json) no projeto correspondente. |
+| [Local](docs/etapa-04.md) | Escolha **Usar neste dispositivo** sem entrar em uma conta | Preferências do perfil local, sem sincronização |
+| [Express](docs/etapa-05.md) | Inicie `node backend/server.js`, execute `flutter run -d chrome --dart-define=EXPRESS=true` e escolha **Testar servidor Express** | Arquivo de demonstração no servidor local, somente em debug |
+
+Os três históricos são independentes. No histórico, o lápis abre a edição da porção e mostra a nova equivalência antes da confirmação. A alteração preserva a data e o identificador.
+
 ### Roteiro rápido para demonstração
 
 1. Crie uma conta no app e busque **Patinho** com **150 g**.
-2. Compare a opção **Lombo Suíno** com a porção original e confirme a troca.
+2. Compare **Lombo Suíno** com a porção original. Confira o cartão selecionado e toque em **Trocar**.
 3. Confira o cartão **Economia de hoje** e recarregue a página para verificar
    se o valor foi mantido.
 4. Abra o **Histórico**, exclua a troca e confira a atualização do total.
@@ -63,7 +83,7 @@ O Firebase Authentication gerencia a sessão. As regras do Realtime
 Database permitem que cada conta acesse somente o próprio histórico.
 O aplicativo valida o endpoint HTTPS do banco antes de iniciar a conexão.
 
-Na execução de referência, **11 testes passaram**, com **82,89% de
+Na execução de referência, **16 testes passaram**, com **87,25% de
 cobertura de linhas do cliente Flutter**. Os testes incluem validação
 da URL do Firebase, cálculo nutricional, economia diária e fluxos de
 interface com banco simulado.
@@ -76,7 +96,9 @@ flutter test --coverage
 dart tool/cobertura.dart
 ```
 
-O último comando lê `coverage/lcov.info` e verifica a meta de **70%**.
+Para testar o servidor separadamente, execute `node --test backend/server.test.js` e `flutter test tool/express_test.dart` com Node.js e as dependências de backend instaladas.
+
+O comando de cobertura lê `coverage/lcov.info` e verifica a meta de **70%**.
 Consulte a [documentação da Etapa 8](docs/etapa-08.md) para ver os
 cenários, o escopo da cobertura e os resultados detalhados.
 
@@ -96,6 +118,7 @@ lib/
 ├── main.dart              Inicialização e navegação
 ├── app_data.dart          Catálogo de alimentos
 ├── economia_state.dart    Estado do histórico e da economia diária
+├── widgets/              Tema, painéis e controles responsivos
 ├── lavoisier/             Configuração, cálculo nutricional e registros
 └── screens/               Telas do aplicativo
 test/                      Testes unitários e de widgets
@@ -107,11 +130,13 @@ database.rules.json        Regras do Firebase Realtime Database
 
 ## Evolução do projeto
 
+As tags preservam as versões entregues. Os guias das etapas 2 a 5 também descrevem as melhorias posteriores.
+
 | Etapa | Entrega |
 | --- | --- |
 | [02](docs/etapa-02.md) | Protótipo em Flutter |
 | [03](docs/etapa-03.md) | Estrutura de telas e navegação |
-| [04](docs/etapa-04.md) | Persistência local dos dados do protótipo |
+| [04](docs/etapa-04.md) | Persistência local e edição de porções |
 | [05](docs/etapa-05.md) | Integração com a API REST em Node.js |
 | [06](docs/etapa-06.md) | Integração com o Firebase Realtime Database |
 | [07](docs/etapa-07.md) | Estado compartilhado e compartilhamento do histórico |

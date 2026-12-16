@@ -1,3 +1,5 @@
+import '../widgets/interface.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -8,7 +10,9 @@ import '../lavoisier/nutricao.dart';
 import 'substitution_screen.dart';
 
 class HomePatientScreen extends StatefulWidget {
-  const HomePatientScreen({super.key});
+  const HomePatientScreen({super.key, this.modo, this.sair});
+  final String? modo;
+  final VoidCallback? sair;
 
   @override
   State<HomePatientScreen> createState() => _HomePatientScreenState();
@@ -29,11 +33,7 @@ class _HomePatientScreenState extends State<HomePatientScreen> {
     super.dispose();
   }
 
-  double? get _gramas {
-    final entrada = _quantidade.text.trim();
-    if (!RegExp(r'^\d+(?:[.,]\d)?$').hasMatch(entrada)) return null;
-    return double.tryParse(entrada.replaceFirst(',', '.'));
-  }
+  double? get _gramas => lerGramas(_quantidade.text);
 
   Future<void> _buscar() async {
     if (_navegando || !_formulario.currentState!.validate()) return;
@@ -50,6 +50,7 @@ class _HomePatientScreenState extends State<HomePatientScreen> {
       return;
     }
 
+    ScaffoldMessenger.of(context).clearSnackBars();
     _navegando = true;
     try {
       final alimento = encontrados.length == 1
@@ -110,6 +111,10 @@ class _HomePatientScreenState extends State<HomePatientScreen> {
 
   Future<void> _sair() async {
     if (_saindo) return;
+    if (widget.sair != null) {
+      widget.sair!();
+      return;
+    }
     setState(() => _saindo = true);
     try {
       await FirebaseAuth.instance.signOut();
@@ -127,6 +132,13 @@ class _HomePatientScreenState extends State<HomePatientScreen> {
   @override
   Widget build(BuildContext context) {
     final estado = context.watch<EconomiaState>();
+    final termo = _normalizar(_busca.text);
+    final sugestoes = _catalogo
+        .where((a) => _normalizar(a.nome).contains(termo))
+        .take(3);
+    final selecionado = sugestoes
+        .where((a) => _normalizar(a.nome) == termo)
+        .firstOrNull;
     final economia = estado.carregando
         ? 'Carregando…'
         : estado.erro != null
@@ -135,90 +147,133 @@ class _HomePatientScreenState extends State<HomePatientScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Lavoisier - Nutrição e Economia'),
+        title: Text(widget.modo ?? 'Lavoisier'),
+        leading: const Icon(Icons.eco_rounded),
+        titleSpacing: 0,
         automaticallyImplyLeading: false,
       ),
       body: Form(
         key: _formulario,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Card(
-              color: Colors.green.shade50,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    const Text('Economia de hoje'),
-                    Text(
-                      economia,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    if (estado.erro != null)
-                      TextButton(
-                        onPressed: estado.carregar,
-                        child: const Text('Tentar novamente'),
-                      ),
-                  ],
+        autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+        child: Pagina(
+          resumo: Semantics(
+            liveRegion: true,
+            container: true,
+            child: Destaque(
+              'Economia de hoje',
+              economia,
+              Icons.savings_outlined,
+              extra: estado.erro != null
+                  ? TextButton(
+                      style: TextButton.styleFrom(foregroundColor: lima),
+                      onPressed: estado.carregar,
+                      child: const Text('Tentar novamente'),
+                    )
+                  : null,
+            ),
+          ),
+          conteudo: Painel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Titulo('O que você quer substituir?'),
+                const SizedBox(height: 8),
+                const Text(
+                  'Use a porção do seu plano alimentar para comparar custos e nutrientes.',
                 ),
-              ),
+                const SizedBox(height: 20),
+                TextFormField(
+                  controller: _busca,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Alimento prescrito',
+                    hintText: 'Ex.: Patinho',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  validator: (valor) => (valor ?? '').trim().isEmpty
+                      ? 'Digite um alimento.'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _quantidade,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textInputAction: TextInputAction.search,
+                  decoration: const InputDecoration(
+                    labelText: 'Quantidade prescrita',
+                    suffixText: 'g',
+                    prefixIcon: Icon(Icons.scale),
+                  ),
+                  validator: (_) => quantidadeValida(_gramas)
+                      ? null
+                      : 'Informe de 0,1 a 10.000 g, com até uma casa decimal.',
+                  onFieldSubmitted: (_) => _buscar(),
+                ),
+                const SizedBox(height: 16),
+                if (selecionado != null && selecionado.preco != null)
+                  Text(
+                    'Preço de referência · ${reais(selecionado.custoEmCentavos(100))} por 100 g',
+                    style: const TextStyle(
+                      color: floresta,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                else if (sugestoes.isEmpty)
+                  const Text('Nenhuma sugestão. Tente parte do nome.')
+                else ...[
+                  const Text(
+                    'Sugestões do catálogo',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final item in sugestoes)
+                        ActionChip(
+                          label: Text(item.nome, softWrap: true),
+                          onPressed: () {
+                            setState(() => _busca.text = item.nome);
+                          },
+                        ),
+                    ],
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: 28),
-            Text(
-              'O que está na sua dieta hoje?',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Informe o alimento e a quantidade prescrita para comparar as porções.',
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _busca,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Alimento prescrito',
-                hintText: 'Ex.: Patinho',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.search),
-              ),
-              validator: (valor) =>
-                  (valor ?? '').trim().isEmpty ? 'Digite um alimento.' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _quantidade,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                labelText: 'Quantidade prescrita',
-                suffixText: 'g',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.scale),
-              ),
-              validator: (_) => quantidadeValida(_gramas)
-                  ? null
-                  : 'Informe de 0,1 a 10.000 g, com até uma casa decimal.',
-              onFieldSubmitted: (_) => _buscar(),
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: _buscar,
-              child: const Text('Buscar substituições'),
-            ),
-          ],
+          ),
+          acoes: Acao('Buscar substituições', _buscar, icone: Icons.search),
         ),
       ),
       bottomNavigationBar: BottomNavigationBar(
+        elevation: 0,
         currentIndex: 0,
+        selectedItemColor: floresta,
+        unselectedItemColor: const Color(0xff42574e),
         onTap: (indice) async {
-          if (indice == 1) await Navigator.pushNamed(context, '/history');
+          if (indice == 1) {
+            ScaffoldMessenger.of(context).removeCurrentSnackBar();
+            await Navigator.pushNamed(context, '/history');
+          }
           if (indice == 2) await _sair();
         },
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Início'),
-          BottomNavigationBarItem(icon: Icon(Icons.history), label: 'Histórico'),
-          BottomNavigationBarItem(icon: Icon(Icons.logout), label: 'Sair'),
+        items: [
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.home),
+            label: 'Início',
+          ),
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.history),
+            label: 'Histórico',
+          ),
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.logout),
+            label: _saindo ? 'Saindo…' : 'Sair',
+          ),
         ],
       ),
     );

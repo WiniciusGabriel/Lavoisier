@@ -1,34 +1,54 @@
-# Etapa 05 - Primeira Versão Funcional (Integração Frontend e Backend)
+# Etapa 5 — Flutter e Express
 
-## Descrição do fluxo completo de negócio implementado
-O fluxo principal desenvolvido consiste na "Substituição Inteligente de Alimentos", cobrindo o ciclo completo de criação, visualização e exclusão. O usuário pesquisa um alimento caro prescrito; o aplicativo cruza os dados com uma tabela nutricional e apresenta opções mais baratas do mesmo grupo alimentar. Ao confirmar a troca, a operação é registrada no backend e o valor economizado é somado. O usuário pode visualizar todas as trocas no "Histórico" e, caso deseje, excluir um registro específico, atualizando a base de dados local.
+## Executar
 
-## Passo a passo para executar o fluxo
-1. Iniciar o aplicativo e realizar o login (sessão mantida localmente).
-2. Na tela inicial, digitar um alimento válido (ex: "Salmão") no campo de pesquisa.
-3. Na tela de Substituições, clicar em "Trocar" na alternativa desejada.
-4. Navegar para a aba "Histórico" para visualizar o registro salvo no servidor.
-5. Clicar no ícone de lixeira ao lado do item no Histórico para excluí-lo.
+Use Node.js 22 ou superior e as dependências Flutter do projeto. Em um terminal na raiz, execute:
 
-## Funcionalidades integradas nesta etapa
-* **Frontend Mobile/Web (Flutter):** Interface interativa, gerenciamento de estado, navegação via `BottomNavigationBar` e persistência de sessão.
-* **Backend (Node.js/Express):** API REST para gerenciamento do histórico (GET/POST).
-* **Lógica de Negócio:** Algoritmo de filtragem e cálculo financeiro baseado em equivalência nutricional.
+```sh
+cd backend
+npm ci
+npm start
+```
 
-## Tratamento de entradas inválidas
-* **Pesquisas vazias ou não encontradas:** O aplicativo bloqueia pesquisas vazias e exibe alertas visuais (SnackBar) se o alimento não existir na base.
-* **Queda de conexão ao servidor:** Try/catch implementado nas chamadas HTTP. Se o servidor falhar, o aplicativo faz fallback automático para a memória local (`AppData`), garantindo que o usuário não perca dados.
+Em outro terminal na raiz:
 
-## Mecanismos de feedback utilizados
-* **SnackBars:** Alertas coloridos (verde para sucesso, vermelho para erros/exclusão).
-* **Loading State:** `CircularProgressIndicator` durante chamadas assíncronas ao servidor.
-* **UI Dinâmica:** Atualização instantânea (`setState`) dos valores de economia na tela inicial e remoção de itens na lista.
+```sh
+flutter pub get
+flutter run -d chrome --dart-define=EXPRESS=true
+```
 
-## Principais decisões técnicas realizadas
-* **Detecção Automática de Plataforma (`kIsWeb`):** Implementação de rotas dinâmicas para o backend (`localhost` vs `10.0.2.2`) garantindo funcionamento híbrido (Web e Emulador).
-* **Fluxo Ativo de UX:** Substituição de navegação estática por um motor de busca dinâmico, realocando ações principais para a base da tela (BottomNavigationBar).
+No Android conectado por USB ou emulador, execute `adb reverse tcp:3000 tcp:3000` e `flutter run -d ID_DO_APARELHO --dart-define=EXPRESS=true`. A exceção HTTP do Android é exclusiva de debug e limitada a localhost e 127.0.0.1.
 
-## Instruções para execução e teste
-1. Na pasta `backend`, executar `node server.js` (porta 3000).
-2. Na raiz do projeto, executar `flutter run -d chrome` (Web) ou `flutter run` (Emulador Android).
-3. Testar a pesquisa, a realização da troca e, por fim, a exclusão na tela de histórico.
+Saia de qualquer conta aberta e escolha **Testar servidor Express**. A opção substitui o botão de uso local apenas nessa execução de depuração. O login com conta continua usando o Firebase. O Express é uma demonstração local de usuário único, sem autenticação. Use apenas dados fictícios.
+
+## Fluxo completo
+
+1. Busque Patinho com 150 g. Confira a alternativa e confirme em **Trocar**.
+2. Abra **Histórico** e atualize. Confira os nomes, porções e a economia. Crie uma segunda troca para comparar.
+3. Toque no lápis da primeira troca. Informe 200 g e confirme o recálculo. O ID e a data permanecem iguais.
+4. Reinicie o servidor e atualize o histórico. Os dois registros devem voltar.
+5. Exclua um deles, confirme e atualize. O outro deve permanecer.
+6. Pare o servidor e solicite uma atualização. Confira a mensagem de erro. Reinicie o servidor e toque em **Tentar novamente**.
+
+## Contrato de comunicação
+
+Base local `http://127.0.0.1:3000/api/historico`. O [cliente](../lib/lavoisier/historico.dart) e o [servidor](../backend/server.js) usam listas de objetos JSON em todas as respostas de sucesso. O cliente calcula a equivalência, valida o peso e compara custos. O servidor valida a estrutura, os limites numéricos e os nomes, atribui ID e data e persiste a lista em `backend/historico.local.json`, fora do Git.
+
+| Operação | Caminho | Sucesso |
+| --- | --- | --- |
+| GET | base | 200 |
+| POST | base | 201 |
+| PUT | base/:id | 200 |
+| DELETE | base/:id | 200 |
+
+Exemplo de corpo para criação e edição:
+
+```json
+{"original":"Patinho (Carne Magra)","alternativa":"Lombo Suíno","gramasOriginais":150,"gramasAlternativa":158.6,"economiaEmCentavos":278}
+```
+
+Cada registro retornado inclui também `id` e `criadaEm`. Dados inválidos geram 400 e IDs ausentes geram 404. O app exibe progresso e só confirma após o status esperado e a interpretação da resposta. Se a conexão falhar após o envio, atualize a lista antes de repetir. Não há troca automática para o armazenamento local.
+
+## Testes
+
+Na raiz, use `node --test backend/server.test.js` para testar o Express e a reabertura do arquivo. Execute `flutter test tool/express_test.dart` para iniciar um servidor temporário com porta livre e exercitar o cliente Dart real. A [tag original](https://github.com/WiniciusGabriel/Lavoisier/tree/etapa-05) preserva o protótipo anterior.

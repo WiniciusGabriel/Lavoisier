@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -92,6 +94,113 @@ class _Snapshot implements DataSnapshot {
 }
 
 void main() {
+  testWidgets('modo local recupera, edita e exclui sem acessar a conta', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final banco = _Banco();
+    Future<void> tocar(String nome) async {
+      final alvo = find.text(nome);
+      await tester.ensureVisible(alvo);
+      await tester.pumpAndSettle();
+      await tester.tap(alvo);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> abrir() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        LavoisierApp(database: banco, sessao: Stream<User?>.value(null)),
+      );
+      await tester.pumpAndSettle();
+      await tocar('Usar neste dispositivo');
+      await tocar('Continuar');
+    }
+
+    await abrir();
+    await tester.enterText(find.byType(TextFormField).first, 'Patinho');
+    await tester.enterText(find.byType(TextFormField).last, '150');
+    await tocar('Buscar substituições');
+    await tocar('Trocar');
+    await abrir();
+    await tocar('Histórico');
+    expect(find.textContaining('De 150 g'), findsOneWidget);
+    await tester.tap(find.byTooltip('Editar porção'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '0');
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Salvar alteração'),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(find.byType(TextFormField), '200');
+    await tester.pumpAndSettle();
+    await tocar('Salvar alteração');
+    await abrir();
+    await tocar('Histórico');
+    expect(find.textContaining('De 200 g'), findsOneWidget);
+    expect(find.textContaining('De 150 g'), findsNothing);
+    await tester.tap(find.byTooltip('Excluir troca'));
+    await tester.pumpAndSettle();
+    await tocar('Excluir');
+    await abrir();
+    await tocar('Histórico');
+    expect(find.text('Nenhuma substituição registrada.'), findsOneWidget);
+    expect(banco.caminho, isNull);
+    await tester.pumpWidget(const SizedBox());
+    await banco.referencia.fechar();
+  });
+
+  for (final largura in [320.0, 1024.0]) {
+    testWidgets('fluxo acessível com largura $largura', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(largura, 740);
+      addTearDown(tester.view.reset);
+      if (largura == 320) {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      }
+      final banco = _Banco();
+      final sessao = StreamController<User?>.broadcast();
+      await tester.pumpWidget(
+        LavoisierApp(database: banco, sessao: sessao.stream),
+      );
+      sessao.add(null);
+      await tester.pumpAndSettle();
+      Future<void> tocar(Finder alvo) async {
+        await tester.ensureVisible(alvo);
+        await tester.pumpAndSettle();
+        await tester.tap(alvo);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+
+      await tocar(find.byTooltip('Mostrar senha'));
+      expect(find.byTooltip('Ocultar senha'), findsOneWidget);
+      sessao.add(_Paciente());
+      await tester.pumpAndSettle();
+      banco.referencia.publicar();
+      await tester.pumpAndSettle();
+      expect(find.text('R\$ 0,00'), findsOneWidget);
+      await tocar(find.widgetWithText(ActionChip, 'Patinho (Carne Magra)'));
+      await tester.enterText(find.byType(TextFormField).last, '150');
+      await tocar(find.text('Buscar substituições'));
+      expect(find.bySemanticsLabel(RegExp('Economia de')), findsWidgets);
+      await tocar(find.text('Trocar'));
+      await tocar(find.text('Histórico'));
+      expect(find.byTooltip('Excluir troca'), findsOneWidget);
+      await tocar(find.byTooltip('Voltar ao início'));
+      expect(find.text('Buscar substituições'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await sessao.close();
+      await banco.referencia.fechar();
+    });
+  }
+
   testWidgets('abre login e valida formulário de cadastro', (tester) async {
     final banco = _Banco();
     await tester.pumpWidget(

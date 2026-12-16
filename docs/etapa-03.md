@@ -1,35 +1,29 @@
-# Relatório da Etapa 03 - Lavoisier
+# Etapa 3 — Navegação, ergonomia e acessibilidade
 
-## 1. Descrição da Estrutura de Navegação Implementada
-O aplicativo utiliza um modelo de navegação baseado em rotas nomeadas (`Navigator.pushNamed`), centralizado no arquivo `main.dart`. O fluxo principal foi concebido para guiar o paciente desde o processo de autenticação até o acompanhamento do plano alimentar diário, permitindo gerir detalhes de refeições, visualizar substituições equivalentes e consultar o histórico de alterações.
+## Caminho da pessoa usuária
 
-## 2. Identificação das Telas e Mecanismos de Acesso
-* **Tela de Login / Cadastro (`/`):** Ponto de entrada da aplicação. Permite autenticação do utilizador.
-* **Home do Paciente (`/home`):** Exibe o resumo do plano nutricional diário e as refeições do dia. O acesso é feito logo após o login bem-sucedido ou ao retornar das telas internas.
-* **Detalhe da Refeição (`/detail`):** Acedida ao selecionar uma refeição na Home. Mostra os ingredientes prescritos e respetivas calorias/macronutrientes.
-* **Substituição de Alimentos (`/substitution`):** Acedida através do botão de troca na tela de detalhes, listando opções equivalentes validadas nutricionalmente.
-* **Histórico de Substituições (`/history`):** Acedida através do ícone de histórico na barra superior (AppBar) da Home.
+1. Sem sessão, o app abre o login. A rota `/cadastro` abre o formulário de criação de conta. O botão inferior permite retornar ao login.
+2. Com sessão, o início mostra a economia diária e a busca. Use o menu inferior para acessar o histórico ou sair.
+3. Ao buscar, um termo com várias correspondências abre uma lista na base da tela. Com uma única correspondência, o app abre diretamente a comparação.
+4. A comparação mostra a porção prescrita e as alternativas por economia decrescente. A primeira começa selecionada. Toque em outro cartão para alterar a seleção antes de tocar em **Trocar**. Voltar preserva a busca.
+5. Após salvar, o app volta ao início. Em **Histórico** (`/history`), é possível compartilhar, atualizar, excluir com confirmação ou retornar ao início.
 
-## 3. Descrição dos Menus, Abas ou Outros Mecanismos de Navegação Utilizados
-* **AppBar Interativa:** Presente nas telas internas, contendo botões de ação rápida para acesso direto ao histórico e setas de retorno nativas.
-* **Listas Dinâmicas (`ListView` e `ListView.builder`):** Utilizadas para exibir as refeições diárias, as opções de substituição e os itens de histórico de forma fluida.
-* **Navegação em Pilha:** Gestão de ecrãs através de rotas para garantir que o utilizador consiga voltar ao ecrã anterior de forma intuitiva.
+## Ergonomia e feedback
 
-## 4. Descrição dos Mecanismos de Feedback Visual Implementados
-* **SnackBars:** Mensagens temporárias e flutuantes que informam o sucesso de ações (como "Login efetuado com sucesso!" ou "Substituição realizada com sucesso!").
-* **Indicadores de Estado (Cards e Cores):** Cores de destaque (como tons de verde) e cartões elevados que dão feedback imediato sobre a seleção de elementos e metas diárias.
+Os comandos de uso frequente ficam próximos à borda inferior para reduzir o alcance do polegar. O botão principal tem altura mínima de 54 pixels lógicos. A lista de opções usa toda a área do cartão para seleção. Ícone, contorno e cor distinguem a escolha ativa. Campos inválidos recebem mensagens específicas. Uma gravação em andamento bloqueia novas confirmações. O histórico diferencia carregamento, erro com nova tentativa, lista vazia e registros disponíveis.
 
-## 5. Descrição das Principais Decisões de UX (Experiência do Utilizador)
-* **Hierarquia Visual Clara:** Utilização de fontes em negrito e tamanhos distintos para destacar informações vitais (como calorias e nomes dos alimentos).
-* **Minimização de Cliques:** Acesso rápido ao histórico diretamente na barra superior da tela inicial, reduzindo a fricção de navegação.
+## Acessibilidade
 
-## 6. Descrição das Medidas de Acessibilidade Implementadas
-* **Tamanho de Toque Adequado (Lei de Fitts):** Botões dimensionados com padding vertical generoso para facilitar o toque em diferentes tamanhos de ecrã.
-* **Ferramentas de Ajuda (Tooltips):** Ícones de navegação acompanhados de descrições textuais auxiliares para leitores de tela e melhor usabilidade.
+Os títulos usam cabeçalhos semânticos. A seleção informa o estado selecionado e a economia do dia usa uma região dinâmica. Os controles de ícone recebem descrições, incluindo exibir ou ocultar senha, voltar, atualizar e excluir. A cor é acompanhada por texto ou ícone. A tela pode ser percorrida com rolagem e texto ampliado.
 
-## 7. Instruções para Execução e Teste da Navegação
-1. Certifique-se de ter o Flutter instalado e um emulador/dispositivo configurado.
-2. Abra a pasta raiz do projeto (`Lavoisier`) no terminal.
-3. Execute o comando para iniciar a aplicação:
-   ```bash
-   flutter run
+## Roteiro de teste
+
+Após a [configuração](../README.md#como-executar), execute `flutter run -d chrome` ou `flutter run -d ID_DO_APARELHO`.
+
+- Tente entrar sem preencher o formulário. Confira os erros e o botão de visibilidade da senha.
+- Entre em uma conta de teste. Escolha Patinho, digite 150 g e compare com Lombo Suíno. Volte sem salvar e confirme que os campos permanecem preenchidos.
+- Repita e confirme a troca. Verifique o aviso, o total diário e o histórico. Cancele a exclusão antes de repetir e confirmar.
+- Em aparelho físico, ative TalkBack ou VoiceOver. Percorra os campos, as opções e as ações inferiores. Confira o anúncio da seleção e a ordem do foco. Repita com fonte ampliada, teclado aberto e orientação horizontal.
+- Execute `flutter test test/widget_test.dart` para conferir o fluxo com banco simulado.
+
+A [tag etapa-03](https://github.com/WiniciusGabriel/Lavoisier/tree/etapa-03) mantém as rotas originais do protótipo. Este roteiro descreve a versão revisada.

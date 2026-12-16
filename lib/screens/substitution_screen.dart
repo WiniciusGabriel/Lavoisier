@@ -1,27 +1,43 @@
+import '../widgets/interface.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../economia_state.dart';
 import '../lavoisier/nutricao.dart';
 
-class SubstituicaoScreen extends StatelessWidget {
+class SubstituicaoScreen extends StatefulWidget {
   SubstituicaoScreen({
     super.key,
     required this.alimentoOriginal,
     required this.gramasOriginais,
     required Iterable<Alimento> catalogo,
-  }) : alternativas = sugerirTrocas(alimentoOriginal, gramasOriginais, catalogo);
+  }) : alternativas = sugerirTrocas(
+         alimentoOriginal,
+         gramasOriginais,
+         catalogo,
+       );
 
   final Alimento alimentoOriginal;
   final double gramasOriginais;
   final List<Alternativa> alternativas;
 
+  @override
+  State<SubstituicaoScreen> createState() => _SubstituicaoScreenState();
+}
+
+class _SubstituicaoScreenState extends State<SubstituicaoScreen> {
+  int _indice = 0;
   Future<void> _trocar(BuildContext context, Alternativa alternativa) async {
     final estado = context.read<EconomiaState>();
     if (estado.gravando) return;
 
     try {
-      await estado.registrar(alimentoOriginal, gramasOriginais, alternativa);
+      await estado.registrar(
+        widget.alimentoOriginal,
+        widget.gramasOriginais,
+        alternativa,
+      );
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -34,7 +50,11 @@ class SubstituicaoScreen extends StatelessWidget {
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Falha ao salvar a troca. Tente novamente.')),
+        const SnackBar(
+          content: Text(
+            'Não foi possível confirmar. Confira o histórico antes de repetir.',
+          ),
+        ),
       );
     }
   }
@@ -43,72 +63,167 @@ class SubstituicaoScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final gravando = context.watch<EconomiaState>().gravando;
 
+    final opcoes = widget.alternativas;
+    final original = widget.alimentoOriginal;
+    final gramas = widget.gramasOriginais;
+    final escolha = opcoes.isEmpty ? null : opcoes[_indice];
     return Scaffold(
-      appBar: AppBar(title: const Text('Lavoisier - Substituições')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('Porção prescrita', style: Theme.of(context).textTheme.titleMedium),
-          Text('${peso(gramasOriginais)} de ${alimentoOriginal.nome}'),
-          Text(resumoNutricional(alimentoOriginal, gramasOriginais)),
-          Text(
-            'Custo estimado: ${reais(alimentoOriginal.custoEmCentavos(gramasOriginais))}',
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'Alternativas mais baratas',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Faixas de comparação: ±10% para calorias e ±15% para cada macronutriente.',
-          ),
-          if (gravando) ...[
-            const SizedBox(height: 8),
-            const LinearProgressIndicator(),
-            const Text('Aguardando sincronização…'),
-          ],
-          if (alternativas.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Text(
-                'Nenhuma opção mais barata atende às faixas nutricionais para esta porção.',
+      appBar: AppBar(title: const Text('Substituições')),
+      body: Pagina(
+        resumo: Painel(
+          destaque: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Porção prescrita',
+                style: TextStyle(color: lima, fontWeight: FontWeight.w700),
               ),
+              const SizedBox(height: 8),
+              _Porcao(original, gramas),
+            ],
+          ),
+        ),
+        conteudo: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Titulo('Alternativas mais baratas'),
+            const SizedBox(height: 8),
+            const Text(
+              'Até 10% de diferença nas calorias e 15% em cada macronutriente. Preços estimados.',
             ),
-          for (final alternativa in alternativas)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
+            if (escolha == null)
+              const Padding(
+                padding: EdgeInsets.only(top: 16),
+                child: Painel(
+                  child: Text(
+                    'Nenhuma opção mais barata atende às faixas nutricionais para esta porção.',
+                  ),
+                ),
+              ),
+            for (final (i, opcao) in opcoes.indexed)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Semantics(
+                  button: true,
+                  selected: _indice == i,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: _indice == i
+                          ? const Color(0xffe4f4e8)
+                          : Colors.white,
+                      side: BorderSide(
+                        color: _indice == i
+                            ? floresta
+                            : const Color(0xff81968e),
+                        width: _indice == i ? 2 : 1,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      padding: const EdgeInsets.all(16),
+                    ),
+                    onPressed: gravando
+                        ? null
+                        : () => setState(() => _indice = i),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              _indice == i
+                                  ? Icons.check_circle
+                                  : Icons.radio_button_unchecked,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Economia de ${reais(opcao.economiaEmCentavos)}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        _Porcao(opcao.alimento, opcao.gramas),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        acoes: escolha == null
+            ? Acao(
+                'Voltar à busca',
+                () => Navigator.pop(context),
+                icone: Icons.arrow_back,
+              )
+            : Semantics(
+                liveRegion: true,
+                hint:
+                    'Registrar ${peso(escolha.gramas)} de ${escolha.alimento.nome}',
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '${peso(alternativa.gramas)} de ${alternativa.alimento.nome}',
-                      style: Theme.of(context).textTheme.titleMedium,
+                      'Porção selecionada · ${peso(escolha.gramas)}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    Text(resumoNutricional(alternativa.alimento, alternativa.gramas)),
-                    Text(
-                      'Custo estimado: ${reais(alternativa.alimento.custoEmCentavos(alternativa.gramas))}',
-                    ),
-                    Wrap(
-                      spacing: 12,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    const SizedBox(height: 6),
+                    Row(
                       children: [
-                        Text('Economia de ${reais(alternativa.economiaEmCentavos)}'),
-                        FilledButton(
+                        IconButton(
+                          tooltip: 'Voltar à busca',
                           onPressed: gravando
                               ? null
-                              : () => _trocar(context, alternativa),
-                          child: const Text('Trocar'),
+                              : () => Navigator.pop(context),
+                          icon: const Icon(Icons.arrow_back),
+                        ),
+                        Expanded(
+                          child: Acao(
+                            gravando ? 'Aguardando sincronização…' : 'Trocar',
+                            () => _trocar(context, escolha),
+                            icone: Icons.swap_horiz,
+                            ocupado: gravando,
+                          ),
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
-            ),
-        ],
       ),
     );
   }
+}
+
+class _Porcao extends StatelessWidget {
+  const _Porcao(this.alimento, this.gramas);
+  final Alimento alimento;
+  final double gramas;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        '${peso(gramas)} de ${alimento.nome}',
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        resumoNutricional(alimento, gramas),
+        style: const TextStyle(height: 1.5),
+      ),
+      const SizedBox(height: 10),
+      Text(
+        'Custo estimado: ${reais(alimento.custoEmCentavos(gramas))}',
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+    ],
+  );
 }

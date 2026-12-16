@@ -1,39 +1,24 @@
-# Documentação da Etapa 04 - Persistência Local
+# Etapa 4 — Histórico persistente neste dispositivo
 
-## Mecanismo de persistência utilizado
-Foi utilizado o pacote `shared_preferences` do ecossistema Flutter.
+Na tela de acesso escolha **Usar neste dispositivo** e confirme. Se houver uma conta aberta, saia primeiro. O modo sem conta mantém uma lista própria por instalação ou perfil do navegador. Não há cópia para o Firebase nem importação dos dados de contas.
 
-## Justificativa da escolha
-Para a aplicação Lavoisier, as necessidades de armazenamento resumem-se à preservação da sessão do utilizador (e-mail) e ao registo do histórico de substituições de refeições. Sendo um volume de dados reduzido e de estrutura simples (pares chave-valor e listas de texto puro), o `shared_preferences` oferece a solução mais leve, nativa e de rápida implementação. Evita-se assim a complexidade e a sobrecarga de configurar uma base de dados relacional robusta (como o SQLite), que seria desproporcional para o escopo atual do projeto.
+## Mecanismo e estrutura
 
-## Estrutura dos dados armazenados
-Os dados estão estruturados nativamente em formatos primitivos associados a chaves (keys) de identificação:
-*   `usuario_email`: String simples guardando o endereço de e-mail do utilizador autenticado.
-*   `historico_refeicoes`: Lista de Strings (`List<String>`) contendo o registro cronológico das trocas de alimentos realizadas pelo paciente.
+[HistoricoLocal](../lib/lavoisier/historico.dart) usa `shared_preferences` porque o protótipo guarda uma lista pequena, lida por inteiro. A chave `lavoisier.historico.local.v1` contém JSON com um ID por troca, nomes dos dois alimentos, porções em gramas, economia em centavos e instante da criação em milissegundos. O banco local não armazena senha, token ou identificação da conta. Quem usa o mesmo perfil do dispositivo pode consultar os registros. Limpar os dados do app ou site apaga essa lista.
 
-## Descrição das operações de persistência implementadas
-As operações completas de manipulação (CRUD) foram integradas diretamente nas funções assíncronas das telas:
-*   **Criação/Armazenamento (Create):** Utilização do método `setString` e `setStringList` para gravar novos dados (ex: submissão de registo na `CadastroScreen` e confirmação de nova troca na `SubstituicaoScreen`).
-*   **Recuperação (Read):** Utilização de `getString` e `getStringList` invocados dentro do ciclo de vida `initState()`, garantindo que os dados pré-existentes carregam imediatamente na abertura da `LoginScreen` e da `HistoryScreen`.
-*   **Atualização (Update):** Realizada na `SubstituicaoScreen` através da leitura da lista atual em memória, adição do novo item e reescrita integral da lista na mesma chave utilizando `setStringList`.
-*   **Remoção (Delete):** Implementada com o método `remove`. Disponível no encerramento de sessão na `HomePatientScreen` (apagando a chave do e-mail) e através da ação de limpar o histórico na `HistoryScreen` (apagando a chave das refeições).
+## Operações
 
-## Identificação das telas (ecrãs) que utilizam os dados
-A persistência afeta diretamente o estado das seguintes interfaces:
-*   `LoginScreen`: Recupera e apresenta o e-mail previamente guardado.
-*   `CadastroScreen`: Cria e armazena o e-mail do novo utilizador.
-*   `SubstituicaoScreen`: Cria e atualiza a lista de substituições no dispositivo.
-*   `HistoryScreen`: Recupera, apresenta em lista visual e permite remover os registos de trocas.
-*   `HomePatientScreen`: Permite a remoção dos dados de acesso (sessão) através do botão de logout.
+- **Criar e armazenar** — a comparação calcula as alternativas. Ao tocar em **Trocar**, o aplicativo atribui ID e data, grava o JSON e atualiza a tela após a confirmação da escrita.
+- **Recuperar** — ao entrar novamente no modo local, a lista é lida do armazenamento. O início mostra o total do dia. O histórico mostra as trocas por data.
+- **Atualizar** — no histórico, toque no lápis, altere a porção original e confira os novos valores antes de salvar. A aplicação recalcula o peso equivalente e a economia, mantém o ID e a data e substitui o item. Quantidades inválidas ou trocas que deixam de atender aos critérios impedem a gravação.
+- **Remover** — a lixeira solicita confirmação e remove somente o ID escolhido.
 
-## Instruções para execução e teste
-1. Instalar as dependências executando `flutter pub get` no terminal.
-2. Iniciar a depuração num emulador ou dispositivo físico executando `flutter run`.
-3. Efetuar um registo ou login para gravar o e-mail em memória.
-4. Navegar até ao detalhe da refeição e efetuar uma substituição para gravar o histórico.
+## Teste de encerramento e reabertura
 
-## Procedimento utilizado para verificar a persistência
-1. Com a aplicação a correr e dados inseridos, abrir o gestor de tarefas nativo do emulador/dispositivo.
-2. Forçar o encerramento da aplicação (arrastando a janela para a fechar completamente).
-3. Reabrir a aplicação diretamente através do ícone no menu do dispositivo.
-4. Confirmar que o campo de e-mail no ecrã de acesso se encontra preenchido e que a lista no ecrã de histórico retém os dados gerados na sessão anterior.
+1. Na raiz execute `flutter pub get` e `flutter run -d chrome --web-port=7357`. Use sempre o mesmo perfil persistente e endereço. No Android, reabra o app instalado sem desinstalar ou limpar dados.
+2. Entre no modo local, busque Patinho com 150 g, confirme a troca e consulte o histórico.
+3. Encerre e reabra o app. Volte ao modo local e confira o registro e o total.
+4. Edite a porção para 200 g, salve, reabra e confira que existe um único registro atualizado.
+5. Exclua a troca e repita a abertura. O item removido deve continuar ausente.
+
+O teste em [widget_test.dart](../test/widget_test.dart) reconstrói o aplicativo com preferências simuladas entre as operações. A [tag original](https://github.com/WiniciusGabriel/Lavoisier/tree/etapa-04) documenta a implementação anterior com listas de texto.

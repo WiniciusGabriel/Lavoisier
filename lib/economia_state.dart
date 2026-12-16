@@ -1,20 +1,20 @@
 import 'dart:async';
 
-import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/widgets.dart';
 
+import 'lavoisier/historico.dart';
 import 'lavoisier/nutricao.dart';
 import 'lavoisier/troca.dart';
 
 class EconomiaState extends ChangeNotifier with WidgetsBindingObserver {
-  EconomiaState(this._referencia) {
+  EconomiaState(this._fonte) {
     WidgetsBinding.instance.addObserver(this);
     _programarMudancaDeDia();
     carregar();
   }
 
-  final DatabaseReference _referencia;
-  StreamSubscription<DatabaseEvent>? _assinatura;
+  final Historico _fonte;
+  StreamSubscription<List<Troca>>? _assinatura;
   Timer? _viradaDoDia;
   bool _encerrado = false;
   bool _carregando = true;
@@ -34,19 +34,9 @@ class EconomiaState extends ChangeNotifier with WidgetsBindingObserver {
     _erro = null;
     notifyListeners();
 
-    _assinatura = _referencia.onValue.listen(
-      (evento) {
+    _assinatura = _fonte.observar().listen(
+      (trocas) {
         if (_encerrado) return;
-
-        final trocas = <Troca>[];
-        for (final item in evento.snapshot.children) {
-          final id = item.key;
-          if (id == null) continue;
-
-          final troca = Troca.doBanco(id, item.value);
-          if (troca != null) trocas.add(troca);
-        }
-
         trocas.sort((a, b) {
           final data = b.criadaEm.compareTo(a.criadaEm);
           return data == 0 ? b.id.compareTo(a.id) : data;
@@ -66,22 +56,29 @@ class EconomiaState extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
-  Future<void> registrar(Alimento original, double gramas, Alternativa troca) {
-    return _gravar(() => _referencia.push().set({
-      'original': original.nome,
-      'alternativa': troca.alimento.nome,
-      'gramasOriginais': gramas,
-      'gramasAlternativa': troca.gramas,
-      'economiaEmCentavos': troca.economiaEmCentavos,
-      'criadaEm': ServerValue.timestamp,
-    }));
+  Future<void> registrar(
+    Alimento original,
+    double gramas,
+    Alternativa troca, {
+    Troca? anterior,
+  }) {
+    return _gravar(
+      () => _fonte.salvar({
+        'original': original.nome,
+        'alternativa': troca.alimento.nome,
+        'gramasOriginais': gramas,
+        'gramasAlternativa': troca.gramas,
+        'economiaEmCentavos': troca.economiaEmCentavos,
+      }, anterior),
+    );
   }
 
-  Future<void> excluir(Troca troca) =>
-      _gravar(() => _referencia.child(troca.id).remove());
+  Future<void> excluir(Troca troca) => _gravar(() => _fonte.excluir(troca.id));
 
   Future<void> _gravar(Future<void> Function() operacao) async {
-    if (_gravando || _encerrado) throw StateError('Alteração indisponível.');
+    if (_gravando || _encerrado || _carregando || _erro != null) {
+      throw StateError('Alteração indisponível.');
+    }
     _gravando = true;
     notifyListeners();
     try {
@@ -113,6 +110,7 @@ class EconomiaState extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     _encerrado = true;
+    _fonte.fechar();
     WidgetsBinding.instance.removeObserver(this);
     _viradaDoDia?.cancel();
     _assinatura?.cancel();

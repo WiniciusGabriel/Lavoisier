@@ -1,16 +1,20 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import 'economia_state.dart';
 import 'firebase_options.dart';
 import 'lavoisier/configuracao_firebase.dart';
+import 'lavoisier/historico.dart';
 import 'screens/cadastro_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/home_patient_screen.dart';
 import 'screens/login_screen.dart';
+import 'widgets/interface.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,6 +52,8 @@ class LavoisierApp extends StatefulWidget {
 }
 
 class _LavoisierAppState extends State<LavoisierApp> {
+  bool _avulso = false;
+  static const _express = kDebugMode && bool.fromEnvironment('EXPRESS');
   late final _sessao =
       widget.sessao ?? FirebaseAuth.instance.authStateChanges();
 
@@ -69,10 +75,28 @@ class _LavoisierAppState extends State<LavoisierApp> {
         }
 
         final usuario = snapshot.data;
+        if (usuario == null && _avulso) {
+          return ChangeNotifierProvider<EconomiaState>(
+            key: const ValueKey(false),
+            create: (_) => EconomiaState(
+              _express ? HistoricoExpress(http.Client()) : HistoricoLocal(),
+            ),
+            child: _app(
+              home: HomePatientScreen(
+                modo: _express ? 'Express · demonstração' : 'Neste dispositivo',
+                sair: () => setState(() => _avulso = false),
+              ),
+              routes: {'/history': (_) => const HistoryScreen()},
+            ),
+          );
+        }
         if (usuario == null) {
           return _app(
             key: const ValueKey('login'),
-            home: const LoginScreen(),
+            home: LoginScreen(
+              abrir: () => setState(() => _avulso = true),
+              express: _express,
+            ),
             routes: {'/cadastro': (_) => const CadastroScreen()},
           );
         }
@@ -83,7 +107,7 @@ class _LavoisierAppState extends State<LavoisierApp> {
 
         return ChangeNotifierProvider(
           key: ValueKey(usuario.uid),
-          create: (_) => EconomiaState(historico),
+          create: (_) => EconomiaState(HistoricoFirebase(historico)),
           child: _app(
             home: const HomePatientScreen(),
             routes: {
@@ -105,10 +129,7 @@ MaterialApp _app({
   key: key,
   title: 'Lavoisier Nutrição',
   debugShowCheckedModeBanner: false,
-  theme: ThemeData(
-    colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
-    appBarTheme: AppBarTheme(backgroundColor: Colors.green.shade100),
-  ),
+  theme: temaLavoisier(),
   home: home,
   routes: routes,
 );

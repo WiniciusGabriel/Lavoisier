@@ -64,6 +64,15 @@ class Alternativa {
   final int economiaEmCentavos;
 }
 
+double? lerGramas(String texto) {
+  final entrada = texto.trim();
+  if (!RegExp(r'^\d+(?:[.,]\d)?$').hasMatch(entrada)) {
+    return null;
+  }
+  final valor = double.tryParse(entrada.replaceFirst(',', '.'));
+  return quantidadeValida(valor) ? valor : null;
+}
+
 bool quantidadeValida(double? gramas) =>
     gramas != null &&
     gramas.isFinite &&
