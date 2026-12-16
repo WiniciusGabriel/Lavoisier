@@ -44,8 +44,13 @@ void main() {
     final alternativa = sugerirTrocas(patinho, 150, catalogo).single;
 
     expect(alternativa.alimento.nome, 'Lombo Suíno');
-    expect(alternativa.gramas, isNot(150));
-    expect(alternativa.economiaEmCentavos, greaterThan(0));
+    expect(alternativa.gramas, 158.6);
+    expect(alternativa.economiaEmCentavos, 278);
+    final editada = sugerirTrocas(patinho, 200, catalogo).single;
+    expect(editada.gramas, 211.4);
+    expect(editada.economiaEmCentavos, 371);
+    final salmao = catalogo.firstWhere((a) => a.nome == 'Salmão');
+    expect(sugerirTrocas(salmao, 100, catalogo), isEmpty);
     for (final nutriente in Nutriente.values) {
       final alvo = patinho.nutrienteNaPorcao(nutriente, 150);
       final valor = alternativa.alimento.nutrienteNaPorcao(

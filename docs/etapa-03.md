@@ -26,4 +26,6 @@ Após a [configuração](../README.md#como-executar), execute `flutter run -d ch
 - Em aparelho físico, ative TalkBack ou VoiceOver. Percorra os campos, as opções e as ações inferiores. Confira o anúncio da seleção e a ordem do foco. Repita com fonte ampliada, teclado aberto e orientação horizontal.
 - Execute `flutter test test/widget_test.dart` para conferir o fluxo com banco simulado.
 
+Os testes de acessibilidade aplicam três verificações do Flutter a seis telas ou estados (acesso, cadastro, início, comparação, histórico e edição). Cobrem 390 × 844, 740 × 320 em paisagem e 320 × 568 com texto a 200%, totalizando 54 verificações. O teste confere contraste mínimo, identificação dos controles e área mínima de toque no Android. A leitura falada e o conforto ao segurar o celular exigem verificação no dispositivo.
+
 A [tag etapa-03](https://github.com/WiniciusGabriel/Lavoisier/tree/etapa-03) mantém as rotas originais do protótipo. Este roteiro descreve a versão revisada.

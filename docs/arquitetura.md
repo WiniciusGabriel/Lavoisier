@@ -13,6 +13,10 @@
 
 Os [componentes compartilhados](../lib/widgets/interface.dart) definem o tema, a distribuição responsiva e os botões. Os cálculos ficam separados dos widgets. As [regras do banco](../database.rules.json) restringem os registros por UID e precisam ser publicadas no projeto Firebase utilizado.
 
+## Comunicação REST
+
+No modo de demonstração, o Dio envia as requisições GET, POST, PUT e DELETE ao Express. Após validar o status e interpretar o JSON, o cliente publica a lista atualizada para o mesmo estado usado pelas telas. O fluxo autenticado utiliza os SDKs do Firebase. Veja os [contratos da API REST](etapa-05.md) e as [operações por conta](etapa-06.md).
+
 ## Evolução do escopo
 
 A proposta inicial previa prescrição pelo nutricionista e um servidor próprio. Na versão atual, o paciente informa a porção já prescrita. A comparação reúne o detalhe da porção e a substituição. O Firebase armazena o histórico por conta. A versão revisada oferece três implementações de [Historico](../lib/lavoisier/historico.dart). A sessão autenticada usa Firebase. Sem conta, é possível escolher o armazenamento local em preferências ou, na demonstração de debug, o servidor Express. Cada fluxo tem seu próprio estado, sem migração automática de registros.

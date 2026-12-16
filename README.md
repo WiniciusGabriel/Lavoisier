@@ -63,7 +63,7 @@ Realtime Database correspondente.
 | --- | --- | --- |
 | Conta | Entre com e-mail e senha | Firebase por UID. Para editar, publique a versão atual de [database.rules.json](database.rules.json) no projeto correspondente. |
 | [Local](docs/etapa-04.md) | Escolha **Usar neste dispositivo** sem entrar em uma conta | Preferências do perfil local, sem sincronização |
-| [Express](docs/etapa-05.md) | Inicie `node backend/server.js`, execute `flutter run -d chrome --dart-define=EXPRESS=true` e escolha **Testar servidor Express** | Arquivo de demonstração no servidor local, somente em debug |
+| [Express com Dio](docs/etapa-05.md) | Na raiz, execute `npm ci --prefix backend` e `node backend/server.js`. Em outro terminal rode `flutter run -d chrome --dart-define=EXPRESS=true` e escolha **Testar servidor Express** | Arquivo de demonstração no servidor local, somente em debug |
 
 Os três históricos são independentes. No histórico, o lápis abre a edição da porção e mostra a nova equivalência antes da confirmação. A alteração preserva a data e o identificador.
 
@@ -83,7 +83,7 @@ O Firebase Authentication gerencia a sessão. As regras do Realtime
 Database permitem que cada conta acesse somente o próprio histórico.
 O aplicativo valida o endpoint HTTPS do banco antes de iniciar a conexão.
 
-Na execução de referência, **16 testes passaram**, com **87,25% de
+Na execução de referência, **19 testes passaram**, com **86,87% de
 cobertura de linhas do cliente Flutter**. Os testes incluem validação
 da URL do Firebase, cálculo nutricional, economia diária e fluxos de
 interface com banco simulado.
@@ -96,7 +96,9 @@ flutter test --coverage
 dart tool/cobertura.dart
 ```
 
-Para testar o servidor separadamente, execute `node --test backend/server.test.js` e `flutter test tool/express_test.dart` com Node.js e as dependências de backend instaladas.
+Para testar o servidor separadamente, instale as dependências com `npm ci --prefix backend`. Execute `node --test backend/server.test.js` e `flutter test tool/express_test.dart`. O segundo teste usa Dio e um servidor Express temporário.
+
+O [teste das regras com duas contas](docs/etapa-08.md#teste-das-regras) usa os emuladores locais do Firebase. O [roteiro Android](docs/etapa-03.md#roteiro-de-teste) serve para celular ou emulador.
 
 O comando de cobertura lê `coverage/lcov.info` e verifica a meta de **70%**.
 Consulte a [documentação da Etapa 8](docs/etapa-08.md) para ver os
@@ -109,6 +111,8 @@ cenários, o escopo da cobertura e os resultados detalhados.
 | Flutter e Dart | Interface e regras de substituição nutricional |
 | Firebase Authentication | Cadastro, login e sessão |
 | Firebase Realtime Database | Histórico individual de trocas |
+| Dio e Express | Consulta, criação, edição e exclusão via REST na demonstração da etapa 5 |
+| SharedPreferences | Histórico independente no dispositivo |
 | Provider e ChangeNotifier | Sincronização do histórico e do total na interface |
 | `share_plus` | Compartilhamento do resumo do histórico |
 | `flutter_test` e `flutter_lints` | Testes automatizados e análise estática |

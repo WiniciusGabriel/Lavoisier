@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 import 'package:lavoisier/lavoisier/historico.dart';
 
 void main() {
@@ -31,7 +30,7 @@ void main() {
           .transform(const LineSplitter())
           .first
           .timeout(const Duration(seconds: 10));
-      final fonte = HistoricoExpress(http.Client(), porta: int.parse(linha));
+      final fonte = HistoricoExpress(porta: int.parse(linha));
       addTearDown(fonte.fechar);
       expect(await fonte.observar().first, isEmpty);
       const dados = {

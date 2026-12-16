@@ -1,88 +1,45 @@
-# Etapa 7 — Gerenciamento de estado global e recursos do dispositivo
+# Etapa 7 — Estado compartilhado e compartilhamento nativo
 
-## Estado compartilhado
+## Estado global
 
-O Lavoisier usa `Provider` com `ChangeNotifier` para compartilhar o total
-economizado nas substituições de alimentos confirmadas durante a execução
-do aplicativo. A classe `EconomiaState`, em `lib/economia_state.dart`,
-armazena esse valor em centavos. O `ChangeNotifierProvider` é configurado
-no `main.dart`, acima do `MaterialApp`.
+[EconomiaState](../lib/economia_state.dart) é um `ChangeNotifier` disponibilizado pelo `ChangeNotifierProvider` acima das telas da sessão. Ele mantém a lista de trocas, o estado de carregamento e gravação e eventuais erros. A tela de comparação registra a escolha, o histórico permite editar e excluir, e o início exibe a economia. Compartilhar a mesma fonte evita totais divergentes entre telas.
 
-O total é global porque duas telas usam o mesmo valor. A tela de substituição
-lê `EconomiaState` com `context.read` e registra a economia depois que o
-Firebase confirma a gravação. A tela inicial observa o estado com
-`context.watch` e atualiza o quadro **Economia Total Gerada Hoje** quando
-`notifyListeners()` é chamado.
+O total de hoje é calculado em centavos a partir dos registros do dia local. Ao reabrir o app, o estado é reconstruído com o histórico da fonte selecionada. O total também é recalculado ao mudar o dia e ao retomar o app. Uma edição mantém a data original. Corrigir uma troca de ontem não a transforma em economia de hoje.
 
-O total fica em memória e volta a zero quando o aplicativo é reiniciado.
-Os registros de substituição ficam no Firebase Realtime Database. O app
-usa Dio para gravar, consultar e excluir esses registros pela API REST.
+| Modo | Comunicação e armazenamento |
+| --- | --- |
+| Conta | O SDK do Realtime Database observa o histórico do UID autenticado em tempo real. Sair encerra a sessão e descarta o estado da conta. |
+| Neste dispositivo | O app carrega a lista das preferências locais sem enviá-la para uma conta. |
+| Express em debug | [HistoricoExpress](../lib/lavoisier/historico.dart) usa Dio para consultar, criar, editar e remover registros pela API REST. |
 
-## Recurso nativo e justificativa
+## Recurso nativo e permissões
 
-O recurso escolhido foi o menu nativo de compartilhamento do Android,
-integrado com o pacote `share_plus`. Ele permite que o usuário copie ou
-envie um resumo das substituições e da economia registrada em cada troca
-por um aplicativo de sua escolha.
+Em **Histórico**, o botão **Compartilhar resumo** chama `SharePlus.instance.share`. O menu do sistema permite escolher o aplicativo de destino ou cancelar. O usuário pode levar as trocas à consulta com o nutricionista. O resumo contém **todas as trocas carregadas**, com alimentos, pesos e economia de cada item. O compartilhamento de texto não exige acesso à câmera, aos contatos ou aos arquivos. A comunicação com o banco remoto usa a permissão de internet declarada no Android.
 
-## Permissões
+## Estados e falhas
 
-O compartilhamento de texto pelo menu nativo do Android dispensa
-permissões adicionais em tempo de execução. A consulta ao Firebase
-depende de conexão com a internet.
+O botão fica indisponível durante carregamento, gravação ou compartilhamento, se a consulta falhar ou se a lista estiver vazia. Se o dispositivo não informar o resultado, o app avisa. Se a abertura do menu falhar, a tela permanece disponível e exibe uma mensagem. Cancelar não altera as trocas nem a economia.
 
-## Fluxo de utilização
+## Roteiro de demonstração
 
-1. O usuário confirma uma troca na tela de substituição.
-2. O app grava a troca no Firebase via Dio e adiciona a economia ao estado
-   compartilhado após a confirmação do servidor.
-3. No Início, o quadro de economia mostra o total atualizado.
-4. No Histórico, o usuário toca no ícone **Compartilhar resumo**.
-5. O app monta um texto com as trocas carregadas e abre o menu nativo do
-   Android. O usuário pode copiar o texto, escolher um destino ou fechar
-   o menu.
+Com Flutter e Android configurados, execute na raiz:
 
-## Tratamento de falhas
-
-O botão de compartilhamento fica desabilitado enquanto o Histórico está
-carregando, durante uma exclusão ou outro compartilhamento, quando há erro
-na consulta ou quando não há mensagens para compartilhar.
-
-Se ocorrer uma falha ao abrir o menu, o app exibe um aviso e mantém o
-Histórico acessível. Se o sistema não informar o resultado do
-compartilhamento, o app mostra um aviso específico. Fechar o menu mantém
-o usuário no Histórico. Se o Firebase rejeitar a gravação de uma troca ou
-a requisição falhar, o app informa a falha e mantém o total anterior.
-
-## Execução e teste no Android
-
-Com o Flutter e o SDK do Android configurados, conecte um aparelho com
-depuração USB habilitada. Na raiz do projeto, execute:
-
-```text
+```sh
 flutter pub get
 flutter devices
 flutter run -d ID_DO_APARELHO
 ```
 
+Substitua `ID_DO_APARELHO` pelo identificador listado. Use uma conta de teste ou **Usar neste dispositivo**. Para testar o Dio, siga a [etapa 5](etapa-05.md).
 
-Substitua `ID_DO_APARELHO` pelo identificador exibido em `flutter devices`.
+1. Anote o valor de **Economia de hoje**. Busque **Patinho** com **150 g** e confirme **158,6 g de Lombo Suíno**. O total deve aumentar em **R$ 2,78**.
+2. Abra o histórico, toque em **Compartilhar resumo** e confira o menu do sistema. Cancele sem enviar. O total deve permanecer igual.
+3. Toque no lápis, mude para **200 g** e confira **211,4 g** de Lombo Suíno e **R$ 3,71** de economia. Salve. A mesma troca passa a contribuir com R$ 3,71 no lugar dos R$ 2,78 anteriores.
+4. No mesmo dia, feche e reabra o app no mesmo modo e perfil. Confira a troca editada. Exclua apenas esse registro e confirme o retorno ao total inicial.
+5. Para verificar o estado sem alternativas, busque **Salmão com 100 g**. O catálogo atual não oferece troca que atenda a todos os critérios nessa porção.
 
-1. Entre no app e anote o valor exibido no quadro de economia do Início.
-2. Pesquise **Salmão** e toque em **Trocar** na opção **Tilápia**.
-3. Volte ao Início e verifique o acréscimo de **R$ 8,00**.
-4. Abra o **Histórico** e confirme que a troca aparece na lista.
-5. Toque em **Compartilhar resumo**. No menu do Android, escolha
-   **Copiar** e cole o texto em um aplicativo de notas para conferir
-   se ele contém a troca e a economia.
-6. Volte ao Início e verifique se o total permaneceu igual após compartilhar. 
+Os valores acima são verificados em [correcoes_test.dart](../test/correcoes_test.dart).
 
-O fluxo foi testado em um Moto E22 com Android 12. A troca apareceu no
-Histórico, o menu nativo abriu com o resumo e o quadro do Início mostrou
-R$ 8,00 após uma troca iniciada com o total zerado.
+## Registro histórico
 
-## Evidência do teste no Android
-
-A captura mostra a troca de Salmão por Tilápia no Histórico e o menu nativo de compartilhamento aberto no Moto E22.
-
-![Menu nativo de compartilhamento do Lavoisier no Android](./etapa-07-compartilhamento.jpeg)
+A [captura original no Moto E22](etapa-07-compartilhamento.jpeg) mostra o menu nativo da [versão da etapa 7](https://github.com/WiniciusGabriel/Lavoisier/tree/etapa-07). Os dados e o cálculo daquela versão eram diferentes. Consulte as [telas da versão revisada](evidencias.md) para reproduzir a demonstração atual.

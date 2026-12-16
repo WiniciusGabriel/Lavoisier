@@ -1,10 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:dio/dio.dart';
 import 'package:lavoisier/lavoisier/historico.dart';
-import 'package:lavoisier/lavoisier/troca.dart';
 
 const dados = <String, Object?>{
   'original': 'Patinho',
@@ -19,44 +18,66 @@ void main() {
   test('o cliente usa o ID individual, o JSON estruturado e os retornos do servidor', () async {
     final chamadas = <String>[];
     final fonte = HistoricoExpress(
-      MockClient((request) async {
-        chamadas.add('${request.method} ${request.url.path}');
-        if (request.method == 'POST' || request.method == 'PUT') {
-          expect(jsonDecode(request.body), dados);
-        }
-        return http.Response.bytes(
-          utf8.encode(jsonEncode(request.method == 'DELETE' ? [] : [registro])),
-          request.method == 'POST' ? 201 : 200,
-        );
-      }),
+      client: Dio()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (request, handler) {
+              chamadas.add('${request.method} ${request.uri.path}');
+              if (request.method == 'POST' || request.method == 'PUT') {
+                expect(request.data, dados);
+              }
+              handler.resolve(
+                Response<String>(
+                  requestOptions: request,
+                  data: jsonEncode(
+                    request.method == 'DELETE' ? [] : [registro],
+                  ),
+                  statusCode: request.method == 'POST' ? 201 : 200,
+                ),
+              );
+            },
+          ),
+        ),
     );
-    final eventos = <List<Troca>>[];
-    final assinatura = fonte.observar().listen(eventos.add);
-    await Future<void>.delayed(Duration.zero);
-    final anterior = eventos.single.single;
+    final eventos = StreamIterator(fonte.observar());
+    addTearDown(fonte.fechar);
+    addTearDown(eventos.cancel);
+    expect(await eventos.moveNext(), isTrue);
+    final anterior = eventos.current.single;
     expect(anterior.alternativa, 'Lombo Suíno');
-    await fonte.salvar(dados, null);
-    await fonte.salvar(dados, anterior);
-    await fonte.excluir(anterior.id);
-    await Future<void>.delayed(Duration.zero);
-    expect(eventos.length, 4);
-    expect(eventos.last, isEmpty);
+    for (final operacao in [
+      () => fonte.salvar(dados, null),
+      () => fonte.salvar(dados, anterior),
+      () => fonte.excluir(anterior.id),
+    ]) {
+      final proximo = eventos.moveNext();
+      await operacao();
+      expect(await proximo, isTrue);
+    }
+    expect(eventos.current, isEmpty);
     expect(chamadas, [
       'GET /api/historico',
       'POST /api/historico',
       'PUT /api/historico/abc',
       'DELETE /api/historico/abc',
     ]);
-    await assinatura.cancel();
-    fonte.fechar();
   });
   test('rejeita erro HTTP e resposta incompatível', () async {
     final fonte = HistoricoExpress(
-      MockClient(
-        (r) async => r.method == 'POST'
-            ? http.Response('[]', 500)
-            : http.Response('[{}]', 200),
-      ),
+      client: Dio()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (r, handler) {
+              handler.resolve(
+                Response<String>(
+                  requestOptions: r,
+                  data: '[{}]',
+                  statusCode: r.method == 'POST' ? 500 : 200,
+                ),
+              );
+            },
+          ),
+        ),
     );
     await expectLater(fonte.salvar(dados, null), throwsStateError);
     await expectLater(fonte.observar().first, throwsFormatException);

@@ -94,6 +94,66 @@ class _Snapshot implements DataSnapshot {
 }
 
 void main() {
+  for (final tamanho in const [
+    Size(390, 844),
+    Size(740, 320),
+    Size(320, 568),
+  ]) {
+    testWidgets('contraste, rótulos e alvos de toque em $tamanho', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = tamanho;
+      addTearDown(tester.view.reset);
+      if (tamanho.width == 320) {
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      }
+      SharedPreferences.setMockInitialValues({});
+      final banco = _Banco();
+      addTearDown(banco.referencia.fechar);
+      await tester.pumpWidget(
+        LavoisierApp(database: banco, sessao: Stream<User?>.value(null)),
+      );
+      await tester.pumpAndSettle();
+      Future<void> tocar(Finder alvo) async {
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(alvo);
+        await tester.pumpAndSettle();
+        await tester.tap(alvo);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> conferir(String tela) async {
+        for (final regra in [
+          androidTapTargetGuideline,
+          labeledTapTargetGuideline,
+          textContrastGuideline,
+        ]) {
+          await expectLater(tester, meetsGuideline(regra), reason: tela);
+        }
+      }
+
+      await conferir('Acesso');
+      await tocar(find.text('Ainda não tem conta? Cadastrar-se'));
+      await conferir('Cadastro');
+      await tocar(find.text('Voltar ao login'));
+      await tocar(find.text('Usar neste dispositivo'));
+      await tocar(find.text('Continuar'));
+      await conferir('Início');
+      await tester.enterText(find.byType(TextFormField).first, 'Patinho');
+      await tester.enterText(find.byType(TextFormField).last, '150');
+      await tocar(find.text('Buscar substituições'));
+      await conferir('Comparação');
+      await tocar(find.text('Trocar'));
+      await tocar(find.text('Histórico'));
+      await conferir('Histórico');
+      await tocar(find.byTooltip('Editar porção'));
+      await conferir('Edição');
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('modo local recupera, edita e exclui sem acessar a conta', (
     tester,
   ) async {

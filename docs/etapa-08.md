@@ -38,11 +38,11 @@ No modo local, as preferências guardam apenas trocas, sem credenciais. A lista 
 | --- | --- | --- |
 | `test/configuracao_firebase_test.dart` | Endpoints HTTPS válidos e rejeição de URLs inseguras ou incompatíveis | 2 testes aprovados |
 | `test/correcoes_test.dart` | Equivalência nutricional, custos, caso Patinho, total diário, validação do peso e registros legados | 6 testes aprovados |
-| `test/widget_test.dart` | Layouts de 320 e 1024 px, persistência local, edição, validação de cadastro, busca, gravação, exclusão e recuperação de falha no histórico | 6 testes aprovados |
-| `test/historico_test.dart` | Contrato HTTP, rejeição de falhas e de respostas inválidas | 2 testes aprovados |
+| `test/widget_test.dart` | Layouts de 320 a 1024 px, contraste, rótulos, tamanho de toque, persistência local, edição, cadastro, busca, gravação, exclusão e falha no histórico | 9 testes aprovados |
+| `test/historico_test.dart` | Contrato HTTP com Dio, rejeição de falhas e de respostas inválidas | 2 testes aprovados |
 
 Os testes de widget usam sessão e banco simulados. Na revisão da interface,
-passaram **16 testes** e a cobertura atingiu **87,25% (746 de 855 linhas)** do cliente Flutter.
+passaram **19 testes** e a cobertura atingiu **86,87% (741 de 853 linhas)** do cliente Flutter.
 A medição exclui `firebase_options.dart`, gerado pelo FlutterFire, e
 `app_data.dart`, que contém dados constantes. O script falha abaixo de
 70% e quando falta informação de cobertura para um arquivo executável do
@@ -72,7 +72,14 @@ dart tool/cobertura.dart
 
 O arquivo `coverage/lcov.info` contém o detalhamento da cobertura.
 
-Para o teste manual, mantenha a autenticação por e-mail e senha ativada e
-as regras de `database.rules.json` publicadas. Rode `flutter run -d chrome`.
-Use Patinho com 150 g na conta A e Tilápia com 120 g na conta B. Confira a
-separação dos históricos e o total diário após excluir uma troca.
+## Teste das regras
+
+Com Firebase CLI, Java 21 ou superior e Node.js 22 ou superior, execute na raiz:
+
+```sh
+firebase emulators:exec --config firebase.test.json --project demo-lavoisier --only auth,database "node --test tool/firebase.test.js"
+```
+
+O [teste](../tool/firebase.test.js) cria duas contas temporárias no emulador de autenticação e usa as regras do projeto no emulador de banco. Verifica criação, leitura, edição e exclusão pelo titular, rejeição de alterações da data, peso inválido e campo desconhecido. Também confere a recusa de acesso sem autenticação e a recusa de leitura, escrita e exclusão entre as contas nos dois sentidos. Nenhuma conta real é necessária.
+
+Para verificar o app manualmente, entre em duas contas de teste em perfis separados do navegador. Registre Patinho com 150 g na conta A e 200 g na B. Confira os acréscimos de R$ 2,78 e R$ 3,71, respectivamente. Edite a troca de A, exclua-a e confira que a de B permaneceu intacta.

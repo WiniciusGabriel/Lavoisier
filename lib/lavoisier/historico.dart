@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:firebase_database/firebase_database.dart';
-import 'package:http/http.dart' as http;
+import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'troca.dart';
@@ -122,9 +122,17 @@ class HistoricoLocal extends HistoricoAvulso {
 }
 
 class HistoricoExpress extends HistoricoAvulso {
-  HistoricoExpress(this.client, {int porta = 3000})
-    : _base = Uri.http('127.0.0.1:$porta', '/api/historico');
-  final http.Client client;
+  HistoricoExpress({Dio? client, int porta = 3000})
+    : client =
+          client ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 10),
+            ),
+          ),
+      _base = Uri.http('127.0.0.1:$porta', '/api/historico');
+  final Dio client;
   final Uri _base;
 
   @override
@@ -135,19 +143,20 @@ class HistoricoExpress extends HistoricoAvulso {
     final uri = id == null
         ? _base
         : _base.replace(pathSegments: [..._base.pathSegments, id]);
-    final request = http.Request(metodo, uri)..followRedirects = false;
-    if (dados != null) {
-      request.headers['Content-Type'] = 'application/json; charset=utf-8';
-      request.body = jsonEncode(dados);
-    }
-    final resposta = await client
-        .send(request)
-        .then(http.Response.fromStream)
-        .timeout(const Duration(seconds: 10));
+    final resposta = await client.requestUri<String>(
+      uri,
+      data: dados,
+      options: Options(
+        method: metodo,
+        followRedirects: false,
+        responseType: ResponseType.plain,
+        validateStatus: (_) => true,
+      ),
+    );
     if (resposta.statusCode != (metodo == 'POST' ? 201 : 200)) {
       throw StateError('HTTP ${resposta.statusCode}');
     }
-    return _ler(utf8.decode(resposta.bodyBytes));
+    return _ler(resposta.data ?? '');
   }
 
   @override

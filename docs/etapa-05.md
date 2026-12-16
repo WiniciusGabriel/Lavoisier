@@ -1,4 +1,6 @@
-# Etapa 5 — Flutter e Express
+# Etapa 5 — Cliente Flutter com Dio e servidor Express
+
+Em [HistoricoExpress](../lib/lavoisier/historico.dart), o cliente Dio usa `requestUri` para os quatro métodos da API. O cliente limita a conexão e o recebimento a dez segundos cada e verifica o status antes de interpretar a lista JSON. Os [testes do cliente](../test/historico_test.dart) usam interceptadores do Dio para simular respostas. O [teste de integração](../tool/express_test.dart) usa o servidor real em uma porta temporária.
 
 ## Executar
 

@@ -1,51 +1,28 @@
-1. Nome da aplicação
-Lavoisier
+# Lavoisier — substituições alimentares mais econômicas
 
-2. Problema
-Pacientes em acompanhamento nutricional recebem planos alimentares com alimentos específicos, mas no dia a dia frequentemente não têm acesso a esses alimentos (indisponibilidade, custo, restrição ou preferência). Sem orientação técnica no momento da troca, a substituição costuma ser feita de forma intuitiva, o que pode desequilibrar macros e calorias e comprometer o plano.
+## Problema e público
 
-3. Público-alvo
-Pacientes adultos em acompanhamento nutricional e nutricionistas responsáveis por prescrever e acompanhar os planos alimentares.
+Pacientes adultos em acompanhamento nutricional recebem um plano alimentar, mas o alimento prescrito pode estar caro ou indisponível. Trocar pelo mesmo peso de outro alimento pode mudar o valor energético e a composição da refeição. O paciente precisa comparar porções e custos antes de decidir.
 
-4. Objetivo principal
-Desenvolver um aplicativo mobile que permita ao paciente substituir um alimento prescrito por um equivalente nutricional, mantendo a proporção de macronutrientes e calorias definida pelo nutricionista.
+## Objetivo e limites
 
-5. Principais funcionalidades
+O Lavoisier compara o alimento e a quantidade já prescritos com alternativas da mesma categoria no catálogo. O app calcula uma porção que respeita simultaneamente as faixas do protótipo de ±10% para calorias e ±15% para cada macronutriente. Só exibe opções com custo estimado menor. Quando nenhuma atende aos critérios, informa o resultado sem relaxar as faixas.
 
-Cadastro/login separado por perfil (paciente e nutricionista)
-Cadastro do plano alimentar pelo nutricionista
-Visualização do plano alimentar pelo paciente
-Consulta de alimentos e composição nutricional
-Sugestão de substituição baseada em equivalência de macros/calorias
-Histórico de substituições realizadas
+Os valores de referência e os preços estimados são por 100 g. O paciente pode compartilhar o histórico com o nutricionista. A prescrição e a avaliação de restrições individuais continuam com o profissional.
 
-6. Telas previstas (mínimo 4)
+## Fluxo e telas
 
-Login / Cadastro
-Home do Paciente (plano alimentar do dia)
-Detalhe da Refeição (com opção "substituir alimento")
-Substituição (lista de alimentos equivalentes sugeridos)
-Histórico de Substituições
+1. **Acesso e cadastro** — entrar com e-mail e senha, criar uma conta ou utilizar o histórico deste dispositivo.
+2. **Início** — consultar a economia de hoje, buscar um alimento e informar a porção em gramas.
+3. **Substituições** — comparar a porção original com as alternativas, selecionar uma opção e confirmar.
+4. **Histórico** — conferir as trocas, corrigir porções com recálculo, excluir registros e compartilhar o resumo.
 
-7. Fluxo básico de navegação
-Login → Home (plano do dia) → toca em uma refeição → Detalhe da Refeição → botão "substituir" → Tela de Substituição → confirma escolha → volta ao Detalhe atualizado → Histórico acessível pelo menu.
+## Tecnologias e armazenamento
 
-8. Tecnologia mobile
-Flutter (Dart) — escolhido por ser mais acessível pra quem está começando.
+O cliente Flutter usa Dart e um catálogo local com referências TACO e USDA. O Firebase Authentication identifica a conta. O Realtime Database mantém o histórico individual. O modo local usa preferências do dispositivo. A demonstração de backend usa Node.js e Express em desenvolvimento. Os históricos são independentes.
 
-9. Tecnologia de backend
-Node.js + Express. API REST simples pra servir dados de plano alimentar, alimentos e substituições.
+## Evolução da proposta
 
-10. Comunicação com APIs externas
-Não será necessária nesta primeira versão. A base de alimentos e valores nutricionais será populada localmente no próprio banco (por exemplo, com base na tabela TACO), o que simplifica o escopo acadêmico. Dá pra citar isso como "trabalho futuro" na proposta, se quiser.
+A [proposta da etapa 1](https://github.com/WiniciusGabriel/Lavoisier/blob/etapa-01/docs/proposta.md) previa perfis de paciente e nutricionista, cadastro e visualização de planos e PostgreSQL com Docker. A entrega atual concentra a comparação e o registro das trocas no fluxo do paciente. O usuário informa a porção do plano que recebeu. O perfil profissional e a gestão de planos ficaram fora da versão atual. O detalhe da porção aparece junto das alternativas.
 
-11. Armazenamento de dados
-PostgreSQL rodando em container Docker, orquestrado via Docker Compose junto com o backend Node.js — facilita o setup do ambiente e a entrega do projeto.
-
-12. Repositório Git
-https://github.com/WiniciusGabriel/Lavoisier.git
-
-13. Estrutura de diretórios
-README.md
-docs src tests
-docs/proposta.md docs/arquitetura.md docs/evidencias.md
+[Repositório e estrutura de diretórios](../README.md) · [Arquitetura](arquitetura.md) · [Evidências](evidencias.md)

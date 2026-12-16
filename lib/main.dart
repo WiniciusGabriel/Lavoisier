@@ -3,7 +3,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import 'economia_state.dart';
@@ -78,9 +77,8 @@ class _LavoisierAppState extends State<LavoisierApp> {
         if (usuario == null && _avulso) {
           return ChangeNotifierProvider<EconomiaState>(
             key: const ValueKey(false),
-            create: (_) => EconomiaState(
-              _express ? HistoricoExpress(http.Client()) : HistoricoLocal(),
-            ),
+            create: (_) =>
+                EconomiaState(_express ? HistoricoExpress() : HistoricoLocal()),
             child: _app(
               home: HomePatientScreen(
                 modo: _express ? 'Express · demonstração' : 'Neste dispositivo',

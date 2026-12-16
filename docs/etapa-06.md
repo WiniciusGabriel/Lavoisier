@@ -1,56 +1,46 @@
-# Documentação da Etapa 6 — Integração com API ou Serviço Externo
+# Etapa 6 — Integração com o Firebase
 
-## 1. Identificação da API ou Serviço Utilizado
-* **Serviço:** Firebase Realtime Database (Google Cloud)
-* **Tipo:** Banco de dados NoSQL baseado em nuvem com suporte a API REST nativa.
+O histórico por conta usa os SDKs Flutter de Firebase Authentication e Realtime Database. Os históricos [local](etapa-04.md) e [Express](etapa-05.md) são independentes. Para testar o Firebase, entre com uma conta.
 
-## 2. Endereço / Base URL do Serviço
-* **Base URL:** `https://lavoisier-94c3e-default-rtdb.firebaseio.com`
+## Configuração
 
-## 3. Descrição dos Endpoints Utilizados
-* **Endpoint de Histórico:** `/historico.json`
-  * Utilizado para gerir os registos de substituições alimentares efetuadas pelo utilizador no aplicativo Lavoisier.
+1. Em um projeto Firebase, ative o provedor de e-mail e senha e crie o Realtime Database. Para outro projeto, execute `flutterfire configure` e confira a URL em `lib/firebase_options.dart`.
+2. Publique [database.rules.json](../database.rules.json) no banco correspondente antes de testar. Não registre senhas, tokens ou arquivos de conta de serviço no Git.
+3. Execute `flutter pub get` e `flutter run -d chrome` na raiz. No Android, obtenha o identificador em `flutter devices` e use `flutter run -d ID_DO_APARELHO`.
 
-## 4. Métodos HTTP Utilizados em Cada Operação
-* **POST:** Utilizado na tela `SubstituicaoScreen` para enviar e gravar novas substituições realizadas pelo utilizador.
-* **GET:** Utilizado na tela `HistoryScreen` para consultar e recuperar a lista completa de registos salvos na nuvem.
-* **DELETE:** Utilizado na tela `HistoryScreen` para remover um registo específico do servidor utilizando o ID único do nó.
+A base configurada é `https://lavoisier-94c3e-default-rtdb.firebaseio.com`. O [inicializador](../lib/main.dart) aceita a substituição por `--dart-define=FIREBASE_DATABASE_URL=URL_HTTPS_DO_BANCO` do mesmo projeto. A [validação](../lib/lavoisier/configuracao_firebase.dart) exige HTTPS e domínio compatível. A autenticação e a renovação da sessão ficam a cargo do SDK.
 
-## 5. Estrutura dos Dados Trocados (Formato JSON)
-* **Envio (POST - Exemplo):**
-  ```json
-  {
-    "mensagem": "Trocaste 100g de Salmão por Ovo Cozido (Poupaste R$10.50)"
-  }
+## Operações e formato
 
-  Recebimento (GET - Exemplo):
+A coleção é `pacientes/<uid>/historico`. Cada filho tem um ID gerado por `push()`. O UID vem da sessão. As regras restringem o acesso à conta correspondente. O [cliente atual](../lib/lavoisier/historico.dart) utiliza as operações abaixo. As equivalências REST descrevem a finalidade de cada ação. O SDK gerencia o transporte e mantém a assinatura em tempo real.
 
-  {
-  "-OAbc123xyz456": {
-    "mensagem": "Trocaste 100g de Salmão por Ovo Cozido (Poupaste R$10.50)"
-  }
+| Ação | Caminho relativo à coleção | SDK | Equivalente REST |
+| --- | --- | --- | --- |
+| Consultar e acompanhar | coleção | `onValue` | GET inicial e atualizações contínuas |
+| Criar | novo ID | `push().set(...)` | PUT no ID gerado |
+| Editar | ID existente | `child(id).set(...)` | PUT |
+| Excluir | ID existente | `child(id).remove()` | DELETE |
+
+Exemplo de um registro recebido, sem dados de conta:
+
+```json
+{
+  "original": "Patinho (Carne Magra)",
+  "alternativa": "Lombo Suíno",
+  "gramasOriginais": 150,
+  "gramasAlternativa": 158.6,
+  "economiaEmCentavos": 278,
+  "criadaEm": 1797422400000
 }
+```
 
+Na criação, o cliente envia `ServerValue.timestamp`. O servidor resolve a data em milissegundos. A edição preserva o ID e a data. A leitura percorre os filhos da coleção, converte cada valor em uma troca e ordena os registros do mais recente para o mais antigo.
 
-Descrição do Fluxo de Comunicação e Tratamento de Estados
-Carregamento (isLoading): Exibe um CircularProgressIndicator centralizado na tela enquanto a requisição HTTP assíncrona aguarda resposta da rede.
+## Estados e verificação
 
-Sucesso: Renderiza os dados num ListView.builder utilizando componentes visuais limpos (Card e ListTile).
+- **Carregamento** — a tela de histórico mostra progresso até a primeira resposta. Uma gravação pendente impede nova confirmação.
+- **Sucesso** — busque 150 g de Patinho, confirme 158,6 g de Lombo Suíno e verifique o acréscimo de R$ 2,78. Reabra o app na mesma conta e edite para 200 g. A economia do registro passa a R$ 3,71.
+- **Ausência de dados** — em uma conta nova ou após excluir a última troca, o histórico convida a iniciar a busca.
+- **Erro** — se a leitura falhar, a interface oferece **Tentar novamente**. Uma falha de gravação gera um aviso. Verifique o histórico antes de repetir. Os testes de widgets simulam falha de consulta e recuperação.
 
-Erro (errorMessage): Captura exceções de rede através de blocos try/catch e apresenta uma mensagem amigável na interface com um botão para "Tentar Novamente".
-
-Ausência de Dados (historico.isEmpty): Identifica listas vazias e exibe um texto informativo indicando que nenhuma substituição foi registada.
-
-Instruções para Executar e Testar a Integração
-Certifique-se de que o dispositivo possui conexão com a internet.
-
-Execute a aplicação no navegador Chrome ou app através do comando:
-
-flutter run -d chrome
-flutter run -d android
-
-Na tela inicial, pesquise por um alimento (ex: Salmão ou Patinho).
-
-Clique no botão "Trocar" em qualquer alternativa para disparar a operação POST para o Firebase.
-
-Vá até a aba Histórico na barra de navegação inferior para validar a operação GET (consulta) e utilize o ícone de lixeira para testar a operação DELETE (remoção).
+Para verificar a separação entre contas, veja o [teste das regras](etapa-08.md#teste-das-regras). A [tag etapa-06](https://github.com/WiniciusGabriel/Lavoisier/tree/etapa-06) preserva a API REST anterior com GET e POST em `/historico.json` e DELETE em `/historico/<id>.json`. Esse caminho antigo fica bloqueado pelas regras atuais.
