@@ -50,9 +50,9 @@ O Express lê a chave do PreçoMelhor de `backend/.env`, ignorado pelo Git. No m
 | `test/historico_test.dart` | Contrato HTTP com Dio, rejeição de falhas e de respostas inválidas | 2 testes aprovados |
 | `test/ofertas_test.dart` | Cache sem rede, termos, conversão de peso, datas e menor preço por kg | 4 testes aprovados |
 
-Os testes de widget usam sessão e banco simulados. Na revisão de 16/12/2026,
-passaram **26 testes** e a cobertura atingiu **75,97% (936 de 1.232 linhas)** do cliente Flutter.
-A tela de mercados ficou sem cobertura automatizada (0 de 121 linhas). O mapa e as rotas têm [roteiro manual](apresentacao.md).
+Os testes de widget usam sessão e banco simulados. Na revisão de 17/12/2026,
+passaram **26 testes** e a cobertura atingiu **76,10% (936 de 1.230 linhas)** do cliente Flutter.
+A tela de mercados ficou sem cobertura automatizada (0 de 119 linhas). O mapa e as rotas têm [roteiro manual](apresentacao.md).
 A medição exclui `firebase_options.dart`, gerado pelo FlutterFire, e
 `app_data.dart`, que contém dados constantes. O script falha abaixo de
 70% e quando falta informação de cobertura para um arquivo executável do

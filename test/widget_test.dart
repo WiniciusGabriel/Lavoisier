@@ -216,7 +216,8 @@ void main() {
       await tocar(find.text('Ainda não tem conta? Cadastrar-se'));
       await conferir('Cadastro');
       await tocar(find.text('Voltar ao login'));
-      await tocar(find.text('Usar neste dispositivo'));
+      expect(find.text('Usar neste dispositivo'), findsNothing);
+      await tocar(find.byTooltip('Modo local'));
       await tocar(find.text('Continuar'));
       await conferir('Início');
       await tester.enterText(find.byType(TextFormField).first, 'Patinho');
@@ -251,7 +252,8 @@ void main() {
         LavoisierApp(database: banco, sessao: Stream<User?>.value(null)),
       );
       await tester.pumpAndSettle();
-      await tocar('Usar neste dispositivo');
+      await tester.tap(find.byTooltip('Modo local'));
+      await tester.pumpAndSettle();
       await tocar('Continuar');
     }
 

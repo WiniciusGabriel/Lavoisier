@@ -214,14 +214,6 @@ class _MercadosState extends State<MercadosScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                if (dados?.salva == true)
-                  const Text(
-                    'Consulta salva no celular • Confira a data dos preços.',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: floresta,
-                    ),
-                  ),
                 if (buscando) const LinearProgressIndicator(),
                 const SizedBox(height: 6),
                 const Text(

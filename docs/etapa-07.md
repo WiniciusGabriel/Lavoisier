@@ -32,7 +32,7 @@ flutter devices
 flutter run -d ID_DO_APARELHO
 ```
 
-Substitua `ID_DO_APARELHO` pelo identificador listado. Use uma conta de teste ou **Usar neste dispositivo**. Para testar o Dio, siga a [etapa 5](etapa-05.md).
+Substitua `ID_DO_APARELHO` pelo identificador listado. Use uma conta de teste ou o ícone **Modo local** no topo do login. Para testar o Dio, siga a [etapa 5](etapa-05.md).
 
 1. Anote o valor de **Economia de hoje**. Busque **Patinho** com **150 g** e confirme **158,6 g de Lombo Suíno**. O total deve aumentar em **R$ 2,78**.
 2. Abra o histórico, toque em **Compartilhar resumo** e confira o menu do sistema. Cancele sem enviar. O total deve permanecer igual.

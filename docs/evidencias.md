@@ -18,7 +18,7 @@ Ao mudar o Patinho de 150 para 200 g, a alternativa passa para 211,4 g de Lombo 
 
 | Verificação | Resultado da revisão | Como reproduzir |
 | --- | --- | --- |
-| Flutter | 26 testes aprovados, 936 de 1.232 linhas (75,97%) | `flutter test --coverage` e `dart tool/cobertura.dart` |
+| Flutter | 26 testes aprovados, 936 de 1.230 linhas (76,10%) | `flutter test --coverage` e `dart tool/cobertura.dart` |
 | Acessibilidade | 54 verificações dentro de três testes de widgets | `flutter test test/widget_test.dart` |
 | Dio e Express | Fluxo completo com servidor temporário e teste de persistência no servidor aprovados | [Etapa 5](etapa-05.md#testes) |
 | Regras Firebase | Dois usuários emulados com isolamento e validação das alterações | [Etapa 8](etapa-08.md#teste-das-regras) |
@@ -29,7 +29,7 @@ Em 16/12/2026, uma consulta de frango iniciada no Moto E22 passou pelo Express d
 
 ### Conferência em celular ou emulador
 
-1. Use **Usar neste dispositivo** e anote o total inicial. Busque Patinho com 150 g, selecione o cartão Lombo Suíno e confirme.
+1. Use o ícone **Modo local** no topo do login e anote o total inicial. Busque Patinho com 150 g, selecione o cartão Lombo Suíno e confirme.
 2. Feche o app pelas configurações do Android usando **Forçar parada**. Mantenha os dados do aplicativo. Abra o Lavoisier novamente e selecione o mesmo modo local.
 3. Confira se o registro reaparece, edite para 200 g e reabra outra vez. Deve haver apenas uma troca com economia de R$ 3,71.
 4. Abra **Compartilhar resumo** e cancele. Exclua o registro de teste, reabra o app e confira o total inicial.

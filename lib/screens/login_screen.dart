@@ -118,7 +118,50 @@ class _FormularioAcessoState extends State<FormularioAcesso> {
   Widget build(BuildContext context) {
     final cadastro = widget.cadastro;
     return Scaffold(
-      appBar: AppBar(title: const Text('Lavoisier')),
+      appBar: AppBar(
+        title: const Text('Lavoisier'),
+        actions: [
+          if (!cadastro)
+            IconButton(
+              onPressed: _enviando
+                  ? null
+                  : () async {
+                      final aceitou = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: Text(
+                            widget.express
+                                ? 'Demonstração Express'
+                                : 'Usar sem conta?',
+                          ),
+                          content: Text(
+                            widget.express
+                                ? 'Use apenas dados fictícios. O histórico é compartilhado por quem usa este servidor local.'
+                                : 'As trocas ficam neste dispositivo, separadas da sua conta. Quem tiver acesso a este perfil poderá vê-las.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: const Text('Cancelar'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('Continuar'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (mounted && aceitou == true) {
+                        widget.abrir?.call();
+                      }
+                    },
+              tooltip: widget.express
+                  ? 'Testar servidor Express'
+                  : 'Modo local',
+              icon: const Icon(Icons.person_outline),
+            ),
+        ],
+      ),
       body: AutofillGroup(
         child: Form(
           key: _form,
@@ -294,46 +337,6 @@ class _FormularioAcessoState extends State<FormularioAcesso> {
                         ? null
                         : () => Navigator.pushNamed(context, '/cadastro'),
                     child: const Text('Ainda não tem conta? Cadastrar-se'),
-                  ),
-                if (!cadastro)
-                  TextButton(
-                    onPressed: _enviando
-                        ? null
-                        : () async {
-                            final aceitou = await showDialog<bool>(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                title: Text(
-                                  widget.express
-                                      ? 'Demonstração Express'
-                                      : 'Usar sem conta?',
-                                ),
-                                content: Text(
-                                  widget.express
-                                      ? 'Use apenas dados fictícios. O histórico é compartilhado por quem usa este servidor local.'
-                                      : 'As trocas ficam neste dispositivo, separadas da sua conta. Quem tiver acesso a este perfil poderá vê-las.',
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(ctx, false),
-                                    child: const Text('Cancelar'),
-                                  ),
-                                  FilledButton(
-                                    onPressed: () => Navigator.pop(ctx, true),
-                                    child: const Text('Continuar'),
-                                  ),
-                                ],
-                              ),
-                            );
-                            if (mounted && aceitou == true) {
-                              widget.abrir?.call();
-                            }
-                          },
-                    child: Text(
-                      widget.express
-                          ? 'Testar servidor Express'
-                          : 'Usar neste dispositivo',
-                    ),
                   ),
               ],
             ),

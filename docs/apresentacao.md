@@ -47,8 +47,8 @@ O Express acessa o PreçoMelhor via HTTPS. O trecho local usa HTTP em loopback
 pelo USB. O painel mantém em memória as dez últimas buscas e mostra o termo,
 o status HTTP, a duração, os produtos e a quantidade de chamadas externas.
 Use **Consultar novamente** para ignorar os dois caches e consumir uma nova
-consulta. Confirme a origem no celular. Se houver falha, a tela indica quando
-estiver exibindo dados salvos. Sem encaminhamento, o aparelho configurado
+consulta. Confirme a origem no celular. Se houver falha, o app pode recuperar
+dados salvos. Sem encaminhamento, o aparelho configurado
 volta ao modo pessoal a partir da próxima consulta.
 
 Volte à substituição e toque em **Trocar**. Confira o registro em Histórico e
@@ -73,7 +73,7 @@ de rede para validar o armazenamento local. Depois desconecte o cabo.
 O modo pessoal usa Dio e HTTPS diretamente pelo celular. As consultas completas
 são reutilizadas por 12 horas. **Consultar novamente** pede nova consulta,
 que pode consumir créditos (até três produtos por loja). Se a rede falhar,
-o app sinaliza a consulta salva e mantém as datas originais. Mapa e rotas
+o app recupera a consulta salva e mantém as datas originais. Mapa e rotas
 podem precisar de internet. Use o modo local para demonstrar o histórico offline.
 O modo pessoal é para aparelho de teste confiável. A chave pode ser acessada
 durante a depuração. Para distribuição, use um servidor protegido. Para remover

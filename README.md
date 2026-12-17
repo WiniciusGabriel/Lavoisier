@@ -43,7 +43,7 @@ e ±15% para cada macronutriente.
 
 Selecione **Frango sem Pele Assado** entre as alternativas para 150 g de Patinho e toque em **Onde comprar?**. A tela mostra três lojas em Campinas e arredores, produtos relacionados, preços com data e rotas. A comparação por kg depende da massa identificada. Os preços de loja não alteram a economia estimada da porção preparada.
 
-No Android de teste, o app detecta o Express pelo USB. Sem o notebook, um aparelho configurado pode consultar o PreçoMelhor diretamente. O app sinaliza quando exibe uma consulta salva. Veja o [guia de configuração e demonstração](docs/apresentacao.md).
+No Android de teste, o app detecta o Express pelo USB. Sem o notebook, um aparelho configurado pode consultar o PreçoMelhor diretamente. O cache preserva as datas dos preços sem exibir aviso adicional. Veja o [guia de configuração e demonstração](docs/apresentacao.md).
 
 ## Explorar o catálogo
 
@@ -78,7 +78,7 @@ Realtime Database correspondente.
 | Modo | Como abrir | Armazenamento |
 | --- | --- | --- |
 | Conta | Entre com e-mail e senha | Firebase por UID. Para editar, publique a versão atual de [database.rules.json](database.rules.json) no projeto correspondente. |
-| [Local](docs/etapa-04.md) | Escolha **Usar neste dispositivo** sem entrar em uma conta | Preferências do perfil local, sem sincronização |
+| [Local](docs/etapa-04.md) | Escolha o ícone **Modo local** no topo do login sem entrar em uma conta | Preferências do perfil local, sem sincronização |
 | [Express com Dio](docs/etapa-05.md) | Na raiz, execute `npm ci --prefix backend` e `node backend/server.js`. Em outro terminal rode `flutter run -d chrome --dart-define=EXPRESS=true` e escolha **Testar servidor Express** | Arquivo de demonstração no servidor local, somente em debug |
 
 Os três históricos são independentes. No histórico, o lápis abre a edição da porção e mostra a nova equivalência antes da confirmação. A alteração preserva a data e o identificador.
@@ -99,7 +99,7 @@ O Firebase Authentication gerencia a sessão. As regras do Realtime
 Database permitem que cada conta acesse somente o próprio histórico.
 O aplicativo valida o endpoint HTTPS do banco antes de iniciar a conexão.
 
-Na execução de referência, **26 testes passaram**, com **75,97% de
+Na execução de referência, **26 testes passaram**, com **76,10% de
 cobertura de linhas do cliente Flutter**. Os testes incluem validação
 da URL do Firebase, cálculo nutricional, economia diária e fluxos de
 interface com banco simulado.
